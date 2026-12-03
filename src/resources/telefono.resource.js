@@ -1,18 +1,7 @@
 import { AppError } from '../core/errors/AppError.js';
+import { validarUsuarioActivo } from './helpers/validacionesRelaciones.js';
 
-async function validarUsuarioActivo(usuarioId, repository) {
-  const filas = await repository.query(
-    `SELECT id FROM personal_management.usuario WHERE id = $1 AND estado = 1 LIMIT 1`,
-    [usuarioId]
-  );
-  if (filas.length === 0) {
-    throw AppError.badRequest('La persona asociada no existe o está inactiva', [
-      { campo: 'usuario_id', mensaje: 'El usuario_id no corresponde a una persona activa' }
-    ]);
-  }
-}
-
-const recursoTelefono = {
+export default {
   nombre: 'Teléfono',
   rutaBase: '/api/telefonos',
   esquema: 'personal_management',
@@ -20,25 +9,26 @@ const recursoTelefono = {
   llavePrimaria: 'id',
   columnas: ['id', 'usuario_id', 'numero', 'tipo', 'activo'],
   ordenPorDefecto: 'id ASC',
+  protegido: true,
+  camposControlados: ['id'],
   campos: {
     usuario_id: {
       tipo: 'integer',
       requerido: true,
-      enteroPositivo: true,
-      mensajeRequerido: 'El identificador de la persona (usuario_id) es obligatorio'
+      enteroPositivo: true
     },
     numero: {
       tipo: 'telefono',
       requerido: true,
       maxLength: 20,
-      mensajeRequerido: 'El número telefónico es obligatorio'
+      mensajeTipo: 'El número telefónico debe tener entre 7 y 15 dígitos (puede iniciar con +)'
     },
     tipo: {
       tipo: 'string',
       requerido: true,
       maxLength: 10,
       valoresPermitidos: ['Celular', 'Fijo', 'Trabajo', 'Otro'],
-      mensajeRequerido: 'El tipo de teléfono es obligatorio'
+      mensajeValores: 'El tipo debe ser Celular, Fijo, Trabajo u Otro'
     },
     activo: {
       tipo: 'smallintFlag',
@@ -46,16 +36,20 @@ const recursoTelefono = {
     }
   },
   mensajesError: {
-    noEncontrado: 'El teléfono solicitado no existe'
+    noEncontrado: 'Teléfono no encontrado',
+    validacion: 'Datos inválidos para el teléfono'
   },
   hooks: {
     async beforeCreate(datos, { repository }) {
-      await validarUsuarioActivo(datos.usuario_id, repository);
-      return datos;
+      await validarUsuarioActivo(repository, datos.usuario_id);
+      return {
+        ...datos,
+        activo: datos.activo !== undefined ? datos.activo : 1
+      };
     },
     async beforeUpdate(datos, { repository }) {
       if (datos.usuario_id !== undefined) {
-        await validarUsuarioActivo(datos.usuario_id, repository);
+        await validarUsuarioActivo(repository, datos.usuario_id);
       }
       return datos;
     }
@@ -67,24 +61,14 @@ const recursoTelefono = {
       async handler(req, res, _next, servicio) {
         const usuarioId = Number(req.params.usuarioId);
         if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
-          throw AppError.badRequest('Identificador de usuario inválido', [
-            { campo: 'usuarioId', mensaje: 'usuarioId debe ser un entero positivo' }
+          throw AppError.badRequest('Identificador de persona inválido', [
+            { campo: 'usuarioId', mensaje: 'El parámetro usuarioId debe ser un entero positivo' }
           ]);
         }
-
-        const usuarios = await servicio.repository.query(
-          `SELECT id FROM personal_management.usuario WHERE id = $1 AND estado = 1 LIMIT 1`,
-          [usuarioId]
-        );
-        if (usuarios.length === 0) {
-          throw AppError.notFound('La persona solicitada no existe o fue eliminada');
-        }
-
+        await validarUsuarioActivo(servicio.repository, usuarioId, 404);
         const telefonos = await servicio.listar({ usuario_id: usuarioId });
-        res.status(200).json(telefonos);
+        return res.status(200).json(telefonos);
       }
     }
   ]
 };
-
-export default recursoTelefono;
