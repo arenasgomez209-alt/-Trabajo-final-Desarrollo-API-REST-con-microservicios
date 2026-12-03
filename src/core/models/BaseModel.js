@@ -241,6 +241,9 @@ export class BaseModel {
         return valor;
       }
       case 'integer': {
+        if (typeof valor === 'boolean' || (typeof valor === 'string' && valor.trim() === '')) {
+          throw new Error(regla.mensajeTipo || `El campo "${campo}" debe ser un número entero`);
+        }
         const numero = Number(valor);
         if (!Number.isInteger(numero)) {
           throw new Error(regla.mensajeTipo || `El campo "${campo}" debe ser un número entero`);
@@ -253,6 +256,9 @@ export class BaseModel {
         return numero;
       }
       case 'smallintFlag': {
+        if (typeof valor === 'boolean' || (typeof valor === 'string' && valor.trim() === '')) {
+          throw new Error(regla.mensajeTipo || `El campo "${campo}" debe ser 0 o 1`);
+        }
         const numero = Number(valor);
         if (!Number.isInteger(numero) || (numero !== 0 && numero !== 1)) {
           throw new Error(regla.mensajeTipo || `El campo "${campo}" debe ser 0 o 1`);
