@@ -40,8 +40,9 @@ Vas a crear las credenciales gratuitas de **EmailJS** (para enviar el código/en
    - En el menú izquierdo entra a **Account** (tu perfil abajo a la izquierda).
    - En la pestaña **General** copia tu **Public Key**.
    - En la pestaña **Security**:
-     1. **Activa** la casilla **Allow EmailJS API for non-browser applications** (por defecto viene apagada; sin esto, `@emailjs/nodejs` falla con error `403`).
-     2. Copia (o genera) tu **Private Key**.
+     1. En **API Settings**, selecciona **`Server-side`** (o `Hybrid`; por defecto viene en *Client-side* y bloquea las peticiones desde Node.js con error `403`).
+     2. Pulsa **Save Changes**.
+     3. En la pestaña **General**, copia tu **Private Key**.
    - *(Cuota gratuita: 200 envíos/mes y 1 petición por segundo).*
 
 ### 4A. Variables para `srv-autenticacion`
