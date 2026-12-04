@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { errorHandler } from './core/middlewares/errorHandler.js';
+import { crearRutasReportes } from './routes/reporteRoutes.js';
 
 /**
  * Construye y configura la aplicación Express del microservicio de reportes PDF.
@@ -24,6 +25,8 @@ export function crearApp() {
       timestamp: new Date().toISOString()
     });
   });
+
+  app.use('/api/reportes', crearRutasReportes());
 
   app.use((_req, res) => {
     res.status(404).json({
