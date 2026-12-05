@@ -3,17 +3,23 @@ import { authMiddleware } from '../core/middlewares/authMiddleware.js';
 import { AuthController } from '../controllers/AuthController.js';
 import { logger } from '../core/utils/logger.js';
 
+const BOT_CRAWLER_REGEX =
+  /facebookexternalhit|facebot|meta-externalagent|twitterbot|slackbot|whatsapp|discordbot|telegrambot|linkedinbot/i;
+
 function protegerCallbackDePrefetch(req, res, next) {
   const secPurpose = String(req.headers['sec-purpose'] || req.headers.purpose || '').toLowerCase();
+  const ua = String(req.headers['user-agent'] || '');
+
   logger.info('Petición OAuth callback', {
     metodo: req.method,
     ruta: req.path,
     secPurpose: secPurpose || null,
     secFetchMode: req.headers['sec-fetch-mode'] || null,
-    ua: req.headers['user-agent'] || null
+    ua: ua || null
   });
-  if (req.method === 'HEAD' || secPurpose.includes('prefetch')) {
-    return res.status(204).end();
+
+  if (req.method === 'HEAD' || secPurpose.includes('prefetch') || BOT_CRAWLER_REGEX.test(ua)) {
+    return res.status(200).type('text/plain').send('OK');
   }
   return next();
 }
