@@ -1,6 +1,22 @@
 import { Router } from 'express';
 import { authMiddleware } from '../core/middlewares/authMiddleware.js';
 import { AuthController } from '../controllers/AuthController.js';
+import { logger } from '../core/utils/logger.js';
+
+function protegerCallbackDePrefetch(req, res, next) {
+  const secPurpose = String(req.headers['sec-purpose'] || req.headers.purpose || '').toLowerCase();
+  logger.info('Petición OAuth callback', {
+    metodo: req.method,
+    ruta: req.path,
+    secPurpose: secPurpose || null,
+    secFetchMode: req.headers['sec-fetch-mode'] || null,
+    ua: req.headers['user-agent'] || null
+  });
+  if (req.method === 'HEAD' || secPurpose.includes('prefetch')) {
+    return res.status(204).end();
+  }
+  return next();
+}
 
 export function crearRutasAuth() {
   const router = Router();
@@ -15,9 +31,9 @@ export function crearRutasAuth() {
 
   // OAuth 2.0 Google y Facebook
   router.get('/google', controlador.iniciarGoogle);
-  router.get('/google/callback', controlador.callbackGoogle);
+  router.get('/google/callback', protegerCallbackDePrefetch, controlador.callbackGoogle);
   router.get('/facebook', controlador.iniciarFacebook);
-  router.get('/facebook/callback', controlador.callbackFacebook);
+  router.get('/facebook/callback', protegerCallbackDePrefetch, controlador.callbackFacebook);
   router.post('/oauth/token', controlador.intercambiarTokenOAuth);
   router.get('/oauth/resultado', controlador.resultadoOAuth);
 
