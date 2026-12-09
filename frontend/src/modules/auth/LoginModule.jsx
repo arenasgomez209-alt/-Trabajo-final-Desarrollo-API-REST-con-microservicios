@@ -190,6 +190,16 @@ export default function LoginModule() {
 
       if (Platform.OS === 'web') {
         if (typeof window !== 'undefined' && window.location) {
+          if (window.self !== window.top && typeof window.open === 'function') {
+            window.open(urlInicio, '_blank');
+            setMostrarCanjeManual(true);
+            setAviso({
+              tipo: 'info',
+              texto:
+                'Abrimos una pestaña nueva para iniciar sesión (Google no permite abrirse dentro de simuladores/marcos). Al volver, continuarás en la app.'
+            });
+            return;
+          }
           window.location.assign(urlInicio);
           return;
         }
