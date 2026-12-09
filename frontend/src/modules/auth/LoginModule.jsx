@@ -44,14 +44,21 @@ export default function LoginModule() {
   const [erroresCampo, setErroresCampo] = useState({});
   const [cargando, setCargando] = useState(false);
   const [avisoColdStart, setAvisoColdStart] = useState(false);
-  const [aviso, setAviso] = useState(() =>
-    params?.verificada === '1'
-      ? {
-          tipo: 'exito',
-          texto: 'Tu correo ya quedó verificado. Ahora inicia sesión con tu cuenta.'
-        }
-      : null
-  );
+  const [aviso, setAviso] = useState(() => {
+    if (params?.codigo) {
+      return {
+        tipo: 'info',
+        texto: 'Completando inicio de sesión con tu cuenta social...'
+      };
+    }
+    if (params?.verificada === '1') {
+      return {
+        tipo: 'exito',
+        texto: 'Tu correo ya quedó verificado. Ahora inicia sesión con tu cuenta.'
+      };
+    }
+    return null;
+  });
   const [mostrarCanjeManual, setMostrarCanjeManual] = useState(false);
   const [codigoOAuth, setCodigoOAuth] = useState(String(params?.codigo || ''));
   const timerColdStartRef = useRef(null);
@@ -178,17 +185,15 @@ export default function LoginModule() {
     setAviso(null);
 
     try {
-      const urlInicio = obtenerUrlInicioOAuth(proveedor);
       const urlRetorno = Linking.createURL('auth');
+      const urlInicio = obtenerUrlInicioOAuth(proveedor, urlRetorno);
 
       if (Platform.OS === 'web') {
+        if (typeof window !== 'undefined' && window.location) {
+          window.location.assign(urlInicio);
+          return;
+        }
         await Linking.openURL(urlInicio);
-        setMostrarCanjeManual(true);
-        setAviso({
-          tipo: 'info',
-          texto:
-            'Se abrió una pestaña para autorizar tu cuenta. Si el navegador muestra un JSON con "codigo", cópialo y pégalo abajo.'
-        });
         return;
       }
 

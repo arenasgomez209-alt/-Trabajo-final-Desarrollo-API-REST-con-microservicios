@@ -4,8 +4,10 @@ export function obtenerEsquemaApp() {
   return String(process.env.EXPO_PUBLIC_APP_SCHEME || 'mareaapp').trim();
 }
 
-export function obtenerUrlInicioOAuth(proveedor) {
-  return `${URLS_SERVICIOS.auth}/api/auth/${proveedor}`;
+export function obtenerUrlInicioOAuth(proveedor, redirectUri) {
+  const base = `${URLS_SERVICIOS.auth}/api/auth/${proveedor}`;
+  if (!redirectUri) return base;
+  return `${base}?redirect_uri=${encodeURIComponent(redirectUri)}`;
 }
 
 export async function registrarCuenta({ correo, nombre, password }) {

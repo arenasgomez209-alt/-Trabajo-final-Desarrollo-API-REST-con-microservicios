@@ -241,7 +241,7 @@ export class AuthService {
     return estrategia.iniciarAutorizacion();
   }
 
-  async procesarCallbackOAuth(proveedor, query) {
+  async procesarCallbackOAuth(proveedor, query, redirectOverride = null) {
     const estrategia = AuthStrategyFactory.crear(proveedor, this.#authRepository);
     const { codigoOAuth } = await estrategia.autenticar(query);
 
@@ -250,7 +250,7 @@ export class AuthService {
       ''
     );
     const redirectBase =
-      process.env.APP_REDIRECT_URL || `${baseUrl}/api/auth/oauth/resultado`;
+      redirectOverride || process.env.APP_REDIRECT_URL || `${baseUrl}/api/auth/oauth/resultado`;
 
     return construirUrlRedireccion(redirectBase, codigoOAuth);
   }
