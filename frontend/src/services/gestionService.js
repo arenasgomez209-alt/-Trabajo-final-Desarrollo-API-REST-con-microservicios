@@ -8,6 +8,11 @@ export async function listarPersonas() {
   return data;
 }
 
+export async function listarPersonasCompleto() {
+  const { data } = await gestionApi.get('/api/usuarios/completo');
+  return data;
+}
+
 export async function obtenerPersonaDetalle(id) {
   const { data } = await gestionApi.get(`/api/usuarios/${id}`);
   return data;

@@ -16,7 +16,7 @@ import {
   actualizarPersona,
   crearPersona,
   eliminarPersona,
-  listarPersonas
+  listarPersonasCompleto
 } from '../../services/gestionService';
 import { validarFechaNoFutura, validarTextoRequerido } from '../../utils/validaciones';
 import PersonaDetalleModal from './PersonaDetalleModal';
@@ -56,7 +56,7 @@ export default function PersonasModule() {
     timerColdRef.current = setTimeout(() => setAvisoColdStart(true), 4000);
 
     try {
-      const lista = await listarPersonas();
+      const lista = await listarPersonasCompleto();
       setPersonas(Array.isArray(lista) ? lista : []);
     } catch (err) {
       setErrorCarga(err.message);
@@ -76,7 +76,7 @@ export default function PersonasModule() {
 
     (async () => {
       try {
-        const lista = await listarPersonas();
+        const lista = await listarPersonasCompleto();
         if (activo) {
           setErrorCarga('');
           setPersonas(Array.isArray(lista) ? lista : []);
@@ -102,9 +102,15 @@ export default function PersonasModule() {
   const personasFiltradas = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     if (!q) return personas;
-    return personas.filter((p) =>
-      `${p.nombre} ${p.apellido} ${p.ciudad}`.toLowerCase().includes(q)
-    );
+    return personas.filter((p) => {
+      const telefonosTxt = (p.telefonos || []).map((t) => `${t.numero} ${t.tipo}`).join(' ');
+      const perfilesTxt = (p.perfiles || [])
+        .map((perf) => `${perf.red_social} ${perf.url_perfil}`)
+        .join(' ');
+      return `${p.nombre} ${p.apellido} ${p.ciudad} ${telefonosTxt} ${perfilesTxt}`
+        .toLowerCase()
+        .includes(q);
+    });
   }, [personas, busqueda]);
 
   function abrirCrear() {
@@ -219,7 +225,7 @@ export default function PersonasModule() {
           <TextInput
             value={busqueda}
             onChangeText={setBusqueda}
-            placeholder="Buscar por nombre, apellido o ciudad..."
+            placeholder="Buscar por nombre, ciudad, teléfono o red..."
             placeholderTextColor={colors.textoSuave}
             accessibilityLabel="Buscar personas"
             style={[typography.cuerpo, styles.buscadorInput, { color: colors.texto }]}
@@ -343,6 +349,86 @@ export default function PersonasModule() {
 
                   <IconoMarea nombre="chevron-forward" size={20} color={colors.textoSuave} />
                 </View>
+
+                <View
+                  style={[
+                    styles.seccionExtra,
+                    {
+                      borderTopColor: colors.borde,
+                      marginTop: spacing.sm,
+                      paddingTop: spacing.sm,
+                      gap: spacing.xs
+                    }
+                  ]}
+                >
+                  <View style={[styles.bloqueRelacion, { gap: spacing.xs }]}>
+                    <IconoMarea nombre="call-outline" size={16} color={colors.telefonos} />
+                    <View style={styles.flex}>
+                      {(item.telefonos || []).length === 0 ? (
+                        <Text style={[typography.detalle, { color: colors.textoSuave }]}>
+                          Sin teléfonos registrados
+                        </Text>
+                      ) : (
+                        <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
+                          {(item.telefonos || []).map((tel) => (
+                            <View
+                              key={tel.id}
+                              style={[
+                                styles.chipDato,
+                                {
+                                  backgroundColor: colors.superficieAlta,
+                                  borderColor: colors.telefonos,
+                                  borderRadius: radii.sm
+                                }
+                              ]}
+                            >
+                              <Text style={[typography.detalle, { color: colors.texto }]}>
+                                {tel.numero} ({tel.tipo})
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                    </View>
+                  </View>
+
+                  <View style={[styles.bloqueRelacion, { gap: spacing.xs }]}>
+                    <IconoMarea nombre="share-social-outline" size={16} color={colors.redes} />
+                    <View style={styles.flex}>
+                      {(item.perfiles || []).length === 0 ? (
+                        <Text style={[typography.detalle, { color: colors.textoSuave }]}>
+                          Sin perfiles sociales
+                        </Text>
+                      ) : (
+                        <View style={{ gap: spacing.xs }}>
+                          {(item.perfiles || []).map((perf) => (
+                            <View
+                              key={`${perf.red_social_id}-${perf.usuario_id}`}
+                              style={[
+                                styles.perfilFila,
+                                {
+                                  backgroundColor: colors.superficieAlta,
+                                  borderColor: colors.redes,
+                                  borderRadius: radii.sm
+                                }
+                              ]}
+                            >
+                              <Text style={[typography.detalle, { color: colors.redes }]}>
+                                {perf.red_social}:
+                              </Text>
+                              <Text
+                                numberOfLines={1}
+                                style={[typography.detalle, { color: colors.textoSuave, flex: 1 }]}
+                              >
+                                {perf.url_perfil}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                </View>
               </TarjetaMarea>
             </View>
           )}
@@ -448,5 +534,17 @@ const styles = StyleSheet.create({
   buscadorInput: { flex: 1, paddingVertical: 10 },
   limpiarBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   filaEntre: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }
+  avatar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  seccionExtra: { borderTopWidth: 1 },
+  bloqueRelacion: { flexDirection: 'row', alignItems: 'flex-start' },
+  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  chipDato: { borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4 },
+  perfilFila: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    gap: 6
+  }
 });

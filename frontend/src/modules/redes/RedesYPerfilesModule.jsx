@@ -9,29 +9,20 @@ import EncabezadoModulo from '../../../components/ui/EncabezadoModulo';
 import EstadoVista from '../../../components/ui/EstadoVista';
 import ModalConfirmacion from '../../../components/ui/ModalConfirmacion';
 import ModalFormulario from '../../../components/ui/ModalFormulario';
-import SelectorLista from '../../../components/ui/SelectorLista';
 import TarjetaMarea from '../../../components/ui/TarjetaMarea';
 import { IconRedes, IconoMarea } from '../../../components/ui/icons';
 import {
-  actualizarPerfilSocial,
   actualizarRedSocial,
-  crearPerfilSocial,
   crearRedSocial,
-  eliminarPerfilSocial,
   eliminarRedSocial,
-  listarPerfilesSociales,
-  listarPersonas,
   listarRedesSociales
 } from '../../services/gestionService';
-import { validarTextoRequerido, validarUrlPerfil } from '../../utils/validaciones';
+import { validarTextoRequerido } from '../../utils/validaciones';
 
 export default function RedesYPerfilesModule() {
   const { colors, radii, spacing, typography } = useTemaMarea();
 
-  const [vista, setVista] = useState('redes'); // 'redes' | 'perfiles'
   const [redes, setRedes] = useState([]);
-  const [perfiles, setPerfiles] = useState([]);
-  const [personas, setPersonas] = useState([]);
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
@@ -46,17 +37,8 @@ export default function RedesYPerfilesModule() {
   const [errorRed, setErrorRed] = useState('');
   const [guardandoRed, setGuardandoRed] = useState(false);
 
-  // Modal Perfil Social
-  const [modalPerfilVisible, setModalPerfilVisible] = useState(false);
-  const [perfilOriginal, setPerfilOriginal] = useState(null); // { red_social_id, usuario_id }
-  const [perfilRedId, setPerfilRedId] = useState('');
-  const [perfilUsuarioId, setPerfilUsuarioId] = useState('');
-  const [urlPerfil, setUrlPerfil] = useState('');
-  const [erroresPerfil, setErroresPerfil] = useState({});
-  const [guardandoPerfil, setGuardandoPerfil] = useState(false);
-
   // Confirmación eliminar
-  const [confirmEliminar, setConfirmEliminar] = useState(null); // { tipo: 'red' | 'perfil', ... }
+  const [redAEliminar, setRedAEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
 
   const timerColdRef = useRef(null);
@@ -68,14 +50,8 @@ export default function RedesYPerfilesModule() {
     timerColdRef.current = setTimeout(() => setAvisoColdStart(true), 4000);
 
     try {
-      const [listaRedes, listaPerfiles, listaPersonas] = await Promise.all([
-        listarRedesSociales(),
-        listarPerfilesSociales(),
-        listarPersonas()
-      ]);
+      const listaRedes = await listarRedesSociales();
       setRedes(Array.isArray(listaRedes) ? listaRedes : []);
-      setPerfiles(Array.isArray(listaPerfiles) ? listaPerfiles : []);
-      setPersonas(Array.isArray(listaPersonas) ? listaPersonas : []);
     } catch (err) {
       setErrorCarga(err.message);
     } finally {
@@ -94,16 +70,10 @@ export default function RedesYPerfilesModule() {
 
     (async () => {
       try {
-        const [listaRedes, listaPerfiles, listaPersonas] = await Promise.all([
-          listarRedesSociales(),
-          listarPerfilesSociales(),
-          listarPersonas()
-        ]);
+        const listaRedes = await listarRedesSociales();
         if (activo) {
           setErrorCarga('');
           setRedes(Array.isArray(listaRedes) ? listaRedes : []);
-          setPerfiles(Array.isArray(listaPerfiles) ? listaPerfiles : []);
-          setPersonas(Array.isArray(listaPersonas) ? listaPersonas : []);
         }
       } catch (err) {
         if (activo) setErrorCarga(err.message);
@@ -123,28 +93,11 @@ export default function RedesYPerfilesModule() {
     };
   }, []);
 
-  const mapaPersonas = useMemo(() => {
-    const mapa = new Map();
-    for (const p of personas) {
-      mapa.set(p.id, `${p.nombre} ${p.apellido}`);
-    }
-    return mapa;
-  }, [personas]);
-
-  const elementosFiltrados = useMemo(() => {
+  const redesFiltradas = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (vista === 'redes') {
-      if (!q) return redes;
-      return redes.filter((r) => String(r.nombre || '').toLowerCase().includes(q));
-    }
-    if (!q) return perfiles;
-    return perfiles.filter((perf) => {
-      const personaNombre = mapaPersonas.get(perf.usuario_id) || '';
-      return `${personaNombre} ${perf.red_social || ''} ${perf.url_perfil || ''}`
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [vista, redes, perfiles, busqueda, mapaPersonas]);
+    if (!q) return redes;
+    return redes.filter((r) => String(r.nombre || '').toLowerCase().includes(q));
+  }, [redes, busqueda]);
 
   function abrirCrearRed() {
     setRedEditandoId(null);
@@ -186,92 +139,18 @@ export default function RedesYPerfilesModule() {
     }
   }
 
-  function abrirCrearPerfil() {
-    setPerfilOriginal(null);
-    setPerfilRedId(redes[0] ? String(redes[0].id) : '');
-    setPerfilUsuarioId(personas[0] ? String(personas[0].id) : '');
-    setUrlPerfil('');
-    setErroresPerfil({});
-    setModalPerfilVisible(true);
-  }
-
-  function abrirEditarPerfil(perf) {
-    setPerfilOriginal({ red_social_id: perf.red_social_id, usuario_id: perf.usuario_id });
-    setPerfilRedId(String(perf.red_social_id));
-    setPerfilUsuarioId(String(perf.usuario_id));
-    setUrlPerfil(perf.url_perfil || '');
-    setErroresPerfil({});
-    setModalPerfilVisible(true);
-  }
-
-  async function guardarPerfil() {
-    const errPersona = perfilUsuarioId ? '' : 'Selecciona una persona.';
-    const errRed = perfilRedId ? '' : 'Selecciona una red social.';
-    const errUrl = validarUrlPerfil(urlPerfil);
-
-    if (errPersona || errRed || errUrl) {
-      setErroresPerfil({
-        usuario_id: errPersona,
-        red_social_id: errRed,
-        url_perfil: errUrl
-      });
-      return;
-    }
-
-    setGuardandoPerfil(true);
-    setAviso(null);
-    try {
-      const payload = {
-        usuario_id: Number(perfilUsuarioId),
-        red_social_id: Number(perfilRedId),
-        url_perfil: urlPerfil.trim()
-      };
-
-      if (perfilOriginal) {
-        await actualizarPerfilSocial(
-          perfilOriginal.red_social_id,
-          perfilOriginal.usuario_id,
-          payload
-        );
-        setAviso({ tipo: 'exito', texto: 'Perfil social actualizado correctamente.' });
-      } else {
-        await crearPerfilSocial(payload);
-        setAviso({ tipo: 'exito', texto: 'Perfil social agregado correctamente.' });
-      }
-      setModalPerfilVisible(false);
-      await cargarDatos(true);
-    } catch (errApi) {
-      if (errApi.status === 409) {
-        setErroresPerfil({
-          red_social_id: 'Esta persona ya tiene un perfil registrado en esa red social.'
-        });
-      } else if (errApi.campos && Object.keys(errApi.campos).length > 0) {
-        setErroresPerfil(errApi.campos);
-      } else {
-        setErroresPerfil({ url_perfil: errApi.message });
-      }
-    } finally {
-      setGuardandoPerfil(false);
-    }
-  }
-
   async function ejecutarEliminacion() {
-    if (!confirmEliminar) return;
+    if (!redAEliminar) return;
     setEliminando(true);
     setAviso(null);
     try {
-      if (confirmEliminar.tipo === 'red') {
-        await eliminarRedSocial(confirmEliminar.id);
-        setAviso({ tipo: 'exito', texto: 'Red social eliminada correctamente.' });
-      } else {
-        await eliminarPerfilSocial(confirmEliminar.redSocialId, confirmEliminar.usuarioId);
-        setAviso({ tipo: 'exito', texto: 'Perfil social eliminado correctamente.' });
-      }
-      setConfirmEliminar(null);
+      await eliminarRedSocial(redAEliminar.id);
+      setAviso({ tipo: 'exito', texto: 'Red social eliminada correctamente.' });
+      setRedAEliminar(null);
       await cargarDatos(true);
     } catch (err) {
-      setConfirmEliminar(null);
-      if (err.status === 409 && confirmEliminar.tipo === 'red') {
+      setRedAEliminar(null);
+      if (err.status === 409) {
         setAviso({
           tipo: 'error',
           texto: 'Esta red tiene perfiles asociados y no se puede eliminar.'
@@ -289,57 +168,16 @@ export default function RedesYPerfilesModule() {
       <View style={[styles.marco, { paddingHorizontal: spacing.md, paddingTop: spacing.md }]}>
         <EncabezadoModulo
           icono={<IconRedes size={24} activo />}
-          titulo="Redes y Perfiles"
-          subtitulo={
-            vista === 'redes'
-              ? `${redes.length} redes en catálogo`
-              : `${perfiles.length} perfiles vinculados`
-          }
+          titulo="Catálogo de Redes"
+          subtitulo={`${redes.length} redes disponibles para asignar a personas`}
           colorAcento={colors.redes}
-          accionDerecha={
-            <Boton
-              titulo={vista === 'redes' ? '+ Red' : '+ Perfil'}
-              onPress={vista === 'redes' ? abrirCrearRed : abrirCrearPerfil}
-            />
-          }
+          accionDerecha={<Boton titulo="+ Red" onPress={abrirCrearRed} />}
         />
 
-        {/* Selector de sub-vista */}
-        <View style={[styles.segmento, { gap: spacing.sm, marginBottom: spacing.md }]}>
-          {[
-            { id: 'redes', label: `Catálogo (${redes.length})` },
-            { id: 'perfiles', label: `Perfiles (${perfiles.length})` }
-          ].map((tab) => {
-            const activo = vista === tab.id;
-            return (
-              <Pressable
-                key={tab.id}
-                onPress={() => {
-                  setVista(tab.id);
-                  setBusqueda('');
-                }}
-                accessibilityRole="button"
-                style={[
-                  styles.segmentoBtn,
-                  {
-                    backgroundColor: activo ? colors.redes : colors.superficie,
-                    borderColor: activo ? colors.redes : colors.borde,
-                    borderRadius: radii.md
-                  }
-                ]}
-              >
-                <Text
-                  style={[
-                    typography.etiqueta,
-                    { color: activo ? colors.textoSobrePrimario : colors.texto }
-                  ]}
-                >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <BannerEstado
+          tipo="info"
+          mensaje="Los perfiles sociales de cada persona se ven y gestionan directo en la pestaña Personas."
+        />
 
         <View
           style={[
@@ -357,11 +195,9 @@ export default function RedesYPerfilesModule() {
           <TextInput
             value={busqueda}
             onChangeText={setBusqueda}
-            placeholder={
-              vista === 'redes' ? 'Buscar red social...' : 'Buscar por persona, red o URL...'
-            }
+            placeholder="Buscar red social..."
             placeholderTextColor={colors.textoSuave}
-            accessibilityLabel="Buscar redes o perfiles"
+            accessibilityLabel="Buscar red social"
             style={[typography.cuerpo, styles.buscadorInput, { color: colors.texto }]}
           />
           {busqueda ? (
@@ -394,7 +230,7 @@ export default function RedesYPerfilesModule() {
         <View style={[styles.marco, { paddingHorizontal: spacing.md }]}>
           <EstadoVista
             tipo="cargando"
-            titulo="Cargando redes y perfiles..."
+            titulo="Cargando catálogo de redes..."
             colorModulo={colors.redes}
           />
         </View>
@@ -410,12 +246,8 @@ export default function RedesYPerfilesModule() {
         </View>
       ) : (
         <FlatList
-          data={elementosFiltrados}
-          keyExtractor={(item) =>
-            vista === 'redes'
-              ? `red-${item.id}`
-              : `perf-${item.red_social_id}-${item.usuario_id}`
-          }
+          data={redesFiltradas}
+          keyExtractor={(item) => `red-${item.id}`}
           refreshing={refrescando}
           onRefresh={() => {
             setRefrescando(true);
@@ -431,135 +263,53 @@ export default function RedesYPerfilesModule() {
                 tipo="vacio"
                 icono="share-social-outline"
                 colorModulo={colors.redes}
-                titulo={
-                  vista === 'redes'
-                    ? 'No hay redes sociales para mostrar'
-                    : 'No hay perfiles sociales para mostrar'
-                }
-                mensaje={
-                  vista === 'redes'
-                    ? 'Crea la primera red social del catálogo (ej. LinkedIn, GitHub).'
-                    : 'Vincula un perfil social a alguna persona registrada.'
-                }
-                accionTexto={
-                  busqueda
-                    ? 'Limpiar búsqueda'
-                    : vista === 'redes'
-                      ? 'Crear red social'
-                      : 'Crear perfil social'
-                }
-                onAccion={
-                  busqueda
-                    ? () => setBusqueda('')
-                    : vista === 'redes'
-                      ? abrirCrearRed
-                      : abrirCrearPerfil
-                }
+                titulo="No hay redes sociales para mostrar"
+                mensaje="Crea la primera red social del catálogo (ej. LinkedIn, GitHub)."
+                accionTexto={busqueda ? 'Limpiar búsqueda' : 'Crear red social'}
+                onAccion={busqueda ? () => setBusqueda('') : abrirCrearRed}
               />
             </View>
           }
-          renderItem={({ item }) =>
-            vista === 'redes' ? (
-              <View style={styles.marco}>
-                <TarjetaMarea modulo="redes">
-                  <View style={styles.filaEntre}>
-                    <View style={styles.flex}>
-                      <Text style={[typography.tituloSeccion, { color: colors.texto }]}>
-                        {item.nombre}
-                      </Text>
-                      <Text style={[typography.detalle, { color: colors.textoSuave }]}>
-                        ID #{item.id}
-                      </Text>
-                    </View>
-                    <View style={[styles.accionesMini, { gap: spacing.xs }]}>
-                      <Pressable
-                        onPress={() => abrirEditarRed(item)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Editar ${item.nombre}`}
-                        style={[
-                          styles.btnMini,
-                          { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
-                        ]}
-                      >
-                        <IconoMarea nombre="pencil-outline" size={20} color={colors.primario} />
-                      </Pressable>
-                      <Pressable
-                        onPress={() =>
-                          setConfirmEliminar({
-                            tipo: 'red',
-                            id: item.id,
-                            mensaje: `¿Seguro que quieres eliminar la red social "${item.nombre}"?`
-                          })
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={`Eliminar ${item.nombre}`}
-                        style={[
-                          styles.btnMini,
-                          { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
-                        ]}
-                      >
-                        <IconoMarea nombre="trash-outline" size={20} color={colors.error} />
-                      </Pressable>
-                    </View>
+          renderItem={({ item }) => (
+            <View style={styles.marco}>
+              <TarjetaMarea modulo="redes">
+                <View style={styles.filaEntre}>
+                  <View style={styles.flex}>
+                    <Text style={[typography.tituloSeccion, { color: colors.texto }]}>
+                      {item.nombre}
+                    </Text>
+                    <Text style={[typography.detalle, { color: colors.textoSuave }]}>
+                      ID #{item.id}
+                    </Text>
                   </View>
-                </TarjetaMarea>
-              </View>
-            ) : (
-              <View style={styles.marco}>
-                <TarjetaMarea modulo="redes">
-                  <View style={styles.filaEntre}>
-                    <View style={styles.flex}>
-                      <Text style={[typography.tituloSeccion, { color: colors.texto }]}>
-                        {mapaPersonas.get(item.usuario_id) || `Persona #${item.usuario_id}`}
-                      </Text>
-                      <Text style={[typography.etiqueta, { color: colors.redes }]}>
-                        {item.red_social || `Red #${item.red_social_id}`}
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        style={[typography.subtitulo, { color: colors.textoSuave }]}
-                      >
-                        {item.url_perfil}
-                      </Text>
-                    </View>
-                    <View style={[styles.accionesMini, { gap: spacing.xs }]}>
-                      <Pressable
-                        onPress={() => abrirEditarPerfil(item)}
-                        accessibilityRole="button"
-                        accessibilityLabel="Editar perfil social"
-                        style={[
-                          styles.btnMini,
-                          { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
-                        ]}
-                      >
-                        <IconoMarea nombre="pencil-outline" size={20} color={colors.primario} />
-                      </Pressable>
-                      <Pressable
-                        onPress={() =>
-                          setConfirmEliminar({
-                            tipo: 'perfil',
-                            redSocialId: item.red_social_id,
-                            usuarioId: item.usuario_id,
-                            mensaje: `¿Seguro que quieres eliminar el perfil de ${
-                              item.red_social || 'esta red'
-                            }?`
-                          })
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel="Eliminar perfil social"
-                        style={[
-                          styles.btnMini,
-                          { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
-                        ]}
-                      >
-                        <IconoMarea nombre="trash-outline" size={20} color={colors.error} />
-                      </Pressable>
-                    </View>
+                  <View style={[styles.accionesMini, { gap: spacing.xs }]}>
+                    <Pressable
+                      onPress={() => abrirEditarRed(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Editar ${item.nombre}`}
+                      style={[
+                        styles.btnMini,
+                        { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
+                      ]}
+                    >
+                      <IconoMarea nombre="pencil-outline" size={20} color={colors.primario} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => setRedAEliminar(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Eliminar ${item.nombre}`}
+                      style={[
+                        styles.btnMini,
+                        { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
+                      ]}
+                    >
+                      <IconoMarea nombre="trash-outline" size={20} color={colors.error} />
+                    </Pressable>
                   </View>
-                </TarjetaMarea>
-              </View>
-            )
-          }
+                </View>
+              </TarjetaMarea>
+            </View>
+          )}
         />
       )}
 
@@ -588,67 +338,16 @@ export default function RedesYPerfilesModule() {
         />
       </ModalFormulario>
 
-      {/* Modal Perfil Social */}
-      <ModalFormulario
-        visible={modalPerfilVisible}
-        onCerrar={() => setModalPerfilVisible(false)}
-        titulo={perfilOriginal ? 'Editar perfil social' : 'Nuevo perfil social'}
-        pie={
-          <Boton
-            titulo={perfilOriginal ? 'Actualizar perfil' : 'Guardar perfil'}
-            onPress={guardarPerfil}
-            cargando={guardandoPerfil}
-          />
-        }
-      >
-        <SelectorLista
-          etiqueta="Persona"
-          valorSeleccionado={perfilUsuarioId}
-          onValorCambiado={(v) => {
-            setPerfilUsuarioId(String(v));
-            if (erroresPerfil.usuario_id) setErroresPerfil((p) => ({ ...p, usuario_id: '' }));
-          }}
-          opciones={personas.map((p) => ({
-            label: `${p.nombre} ${p.apellido}`,
-            value: String(p.id)
-          }))}
-          error={erroresPerfil.usuario_id}
-        />
-
-        <SelectorLista
-          etiqueta="Red social"
-          valorSeleccionado={perfilRedId}
-          onValorCambiado={(v) => {
-            setPerfilRedId(String(v));
-            if (erroresPerfil.red_social_id) {
-              setErroresPerfil((p) => ({ ...p, red_social_id: '' }));
-            }
-          }}
-          opciones={redes.map((r) => ({ label: r.nombre, value: String(r.id) }))}
-          error={erroresPerfil.red_social_id}
-        />
-
-        <CampoTexto
-          etiqueta="URL del perfil"
-          valor={urlPerfil}
-          onChangeText={(v) => {
-            setUrlPerfil(v);
-            if (erroresPerfil.url_perfil) setErroresPerfil((p) => ({ ...p, url_perfil: '' }));
-          }}
-          placeholder="https://linkedin.com/in/usuario"
-          autoCapitalize="none"
-          keyboardType="url"
-          ayuda="Debe comenzar con http:// o https://"
-          error={erroresPerfil.url_perfil}
-        />
-      </ModalFormulario>
-
       <ModalConfirmacion
-        visible={Boolean(confirmEliminar)}
+        visible={Boolean(redAEliminar)}
         titulo="Confirmar eliminación"
-        mensaje={confirmEliminar?.mensaje}
+        mensaje={
+          redAEliminar
+            ? `¿Seguro que quieres eliminar la red social "${redAEliminar.nombre}"?`
+            : ''
+        }
         cargando={eliminando}
-        onCancelar={() => setConfirmEliminar(null)}
+        onCancelar={() => setRedAEliminar(null)}
         onConfirmar={ejecutarEliminacion}
       />
     </SafeAreaView>
@@ -659,15 +358,6 @@ const styles = StyleSheet.create({
   seguro: { flex: 1 },
   flex: { flex: 1 },
   marco: { width: '100%', maxWidth: 680, alignSelf: 'center' },
-  segmento: { flexDirection: 'row' },
-  segmentoBtn: {
-    flex: 1,
-    minHeight: 48,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12
-  },
   buscador: {
     flexDirection: 'row',
     alignItems: 'center',

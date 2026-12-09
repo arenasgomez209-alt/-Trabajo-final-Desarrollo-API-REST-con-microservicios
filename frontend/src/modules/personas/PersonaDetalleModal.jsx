@@ -11,6 +11,7 @@ import SelectorLista from '../../../components/ui/SelectorLista';
 import TarjetaMarea from '../../../components/ui/TarjetaMarea';
 import { IconRedes, IconTelefonos, IconoMarea } from '../../../components/ui/icons';
 import {
+  actualizarPerfilSocial,
   actualizarTelefono,
   crearPerfilSocial,
   crearTelefono,
@@ -55,6 +56,7 @@ export default function PersonaDetalleModal({
 
   // Formulario de perfil social
   const [modalPerfilVisible, setModalPerfilVisible] = useState(false);
+  const [perfilOriginalRedId, setPerfilOriginalRedId] = useState(null);
   const [redSocialId, setRedSocialId] = useState('');
   const [urlPerfil, setUrlPerfil] = useState('');
   const [erroresPerfil, setErroresPerfil] = useState({});
@@ -172,8 +174,17 @@ export default function PersonaDetalleModal({
   }
 
   function abrirCrearPerfil() {
+    setPerfilOriginalRedId(null);
     setRedSocialId(redesCatalogo[0] ? String(redesCatalogo[0].id) : '');
     setUrlPerfil('');
+    setErroresPerfil({});
+    setModalPerfilVisible(true);
+  }
+
+  function abrirEditarPerfil(perf) {
+    setPerfilOriginalRedId(perf.red_social_id);
+    setRedSocialId(String(perf.red_social_id));
+    setUrlPerfil(perf.url_perfil || '');
     setErroresPerfil({});
     setModalPerfilVisible(true);
   }
@@ -189,13 +200,19 @@ export default function PersonaDetalleModal({
     setGuardandoPerfil(true);
     setAviso(null);
     try {
-      await crearPerfilSocial({
+      const payload = {
         red_social_id: Number(redSocialId),
         usuario_id: persona.id,
         url_perfil: urlPerfil.trim()
-      });
+      };
+      if (perfilOriginalRedId) {
+        await actualizarPerfilSocial(perfilOriginalRedId, persona.id, payload);
+        setAviso({ tipo: 'exito', texto: 'Perfil social actualizado correctamente.' });
+      } else {
+        await crearPerfilSocial(payload);
+        setAviso({ tipo: 'exito', texto: 'Perfil social agregado correctamente.' });
+      }
       setModalPerfilVisible(false);
-      setAviso({ tipo: 'exito', texto: 'Perfil social agregado correctamente.' });
       await cargarDetalle();
       onDatosActualizados?.();
     } catch (err) {
@@ -424,23 +441,36 @@ export default function PersonaDetalleModal({
                         {perf.url_perfil}
                       </Text>
                     </View>
-                    <Pressable
-                      onPress={() =>
-                        setConfirmEliminar({
-                          tipo: 'perfil',
-                          id: perf.red_social_id,
-                          etiqueta: `¿Seguro que quieres quitar el perfil de ${perf.red_social}?`
-                        })
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel={`Eliminar perfil de ${perf.red_social}`}
-                      style={[
-                        styles.btnMini,
-                        { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
-                      ]}
-                    >
-                      <IconoMarea nombre="trash-outline" size={20} color={colors.error} />
-                    </Pressable>
+                    <View style={[styles.accionesMini, { gap: spacing.xs }]}>
+                      <Pressable
+                        onPress={() => abrirEditarPerfil(perf)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Editar perfil de ${perf.red_social}`}
+                        style={[
+                          styles.btnMini,
+                          { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
+                        ]}
+                      >
+                        <IconoMarea nombre="pencil-outline" size={20} color={colors.primario} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          setConfirmEliminar({
+                            tipo: 'perfil',
+                            id: perf.red_social_id,
+                            etiqueta: `¿Seguro que quieres quitar el perfil de ${perf.red_social}?`
+                          })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`Eliminar perfil de ${perf.red_social}`}
+                        style={[
+                          styles.btnMini,
+                          { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
+                        ]}
+                      >
+                        <IconoMarea nombre="trash-outline" size={20} color={colors.error} />
+                      </Pressable>
+                    </View>
                   </View>
                 </TarjetaMarea>
               ))
@@ -498,14 +528,14 @@ export default function PersonaDetalleModal({
         </View>
       </ModalFormulario>
 
-      {/* Modal agregar perfil social */}
+      {/* Modal agregar/editar perfil social */}
       <ModalFormulario
         visible={modalPerfilVisible}
         onCerrar={() => setModalPerfilVisible(false)}
-        titulo="Agregar perfil social"
+        titulo={perfilOriginalRedId ? 'Editar perfil social' : 'Agregar perfil social'}
         pie={
           <Boton
-            titulo="Guardar perfil social"
+            titulo={perfilOriginalRedId ? 'Actualizar perfil social' : 'Guardar perfil social'}
             onPress={guardarPerfil}
             cargando={guardandoPerfil}
           />
