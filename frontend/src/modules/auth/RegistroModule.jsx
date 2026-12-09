@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -17,6 +17,7 @@ import CampoTexto from '../../../components/ui/CampoTexto';
 import TarjetaMarea from '../../../components/ui/TarjetaMarea';
 import { IconoMarea } from '../../../components/ui/icons';
 import { registrarCuenta } from '../../services/authService';
+import { guardarUltimoCorreo } from '../../utils/cacheLocal';
 import {
   evaluarPassword,
   validarCorreo,
@@ -24,10 +25,11 @@ import {
 } from '../../utils/validaciones';
 
 export default function RegistroModule() {
+  const params = useLocalSearchParams();
   const { colors, spacing, typography } = useTemaMarea();
 
   const [nombre, setNombre] = useState('');
-  const [correo, setCorreo] = useState('');
+  const [correo, setCorreo] = useState(String(params?.correo || ''));
   const [password, setPassword] = useState('');
   const [tocado, setTocado] = useState({ nombre: false, correo: false, password: false });
   const [erroresServidor, setErroresServidor] = useState({});
@@ -35,6 +37,8 @@ export default function RegistroModule() {
   const [avisoColdStart, setAvisoColdStart] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState('');
   const timerRef = useRef(null);
+  const correoInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
 
   useEffect(() => {
     return () => clearTimeout(timerRef.current);
@@ -71,6 +75,7 @@ export default function RegistroModule() {
         correo: correoLimpio,
         password
       });
+      await guardarUltimoCorreo(correoLimpio);
       router.replace({
         pathname: '/verificar',
         params: {
@@ -154,10 +159,15 @@ export default function RegistroModule() {
                   if (erroresServidor.nombre) setErroresServidor((p) => ({ ...p, nombre: '' }));
                 }}
                 placeholder="Ej. Laura Gómez"
+                autoComplete="name"
+                textContentType="name"
+                returnKeyType="next"
+                onSubmitEditing={() => correoInputRef.current?.focus()}
                 error={errorNombre}
               />
 
               <CampoTexto
+                inputRef={correoInputRef}
                 etiqueta="Correo electrónico"
                 valor={correo}
                 onChangeText={(v) => {
@@ -169,10 +179,15 @@ export default function RegistroModule() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordInputRef.current?.focus()}
                 error={errorCorreo}
               />
 
               <CampoTexto
+                inputRef={passwordInputRef}
                 etiqueta="Contraseña"
                 valor={password}
                 onChangeText={(v) => {
@@ -183,10 +198,19 @@ export default function RegistroModule() {
                 placeholder="Crea una contraseña segura"
                 esPassword
                 autoCapitalize="none"
+                autoComplete="new-password"
+                textContentType="newPassword"
+                returnKeyType="done"
+                onSubmitEditing={manejarRegistro}
                 error={errorPassword}
               />
 
-              <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
+              <View
+                accessibilityLabel={`Requisitos de contraseña cumplidos: ${
+                  reglas.filter((r) => r.ok).length
+                } de ${reglas.length}`}
+                style={{ marginTop: spacing.sm, gap: spacing.xs }}
+              >
                 {reglas.map((regla) => (
                   <View key={regla.texto} style={[styles.reglaFila, { gap: spacing.xs }]}>
                     <IconoMarea

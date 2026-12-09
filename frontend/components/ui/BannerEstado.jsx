@@ -3,7 +3,7 @@ import { useTemaMarea } from '../theme';
 import { IconoMarea } from './icons';
 
 /**
- * Muestra avisos claros de éxito, advertencia (ej. despertar de Render), info o error.
+ * Muestra avisos claros de éxito, advertencia, info o error con alto contraste Marea.
  */
 export default function BannerEstado({
   mensaje,
@@ -19,21 +19,22 @@ export default function BannerEstado({
   const mapa = {
     exito: { acento: colors.exito, icono: 'checkmark-circle-outline', fondo: colors.superficie },
     aviso: { acento: colors.aviso, icono: 'time-outline', fondo: colors.superficie },
-    error: { acento: colors.error, icono: 'alert-circle-outline', fondo: colors.superficie },
-    info: { acento: colors.primario, icono: 'information-circle-outline', fondo: colors.primarioSuave }
+    error: { acento: colors.error, icono: 'alert-circle-outline', fondo: colors.errorSuave },
+    info: { acento: colors.info, icono: 'information-circle-outline', fondo: colors.primarioSuave }
   };
 
   const estilo = mapa[tipo] || mapa.info;
 
   return (
     <View
+      accessibilityRole={tipo === 'error' ? 'alert' : 'summary'}
       accessibilityLiveRegion="polite"
       style={[
         styles.banner,
         {
           backgroundColor: estilo.fondo,
           borderRadius: radii.md,
-          borderColor: colors.borde,
+          borderColor: tipo === 'error' ? colors.error : colors.borde,
           borderLeftWidth: franjaModuloAncho,
           borderLeftColor: estilo.acento,
           padding: spacing.md,
@@ -44,14 +45,22 @@ export default function BannerEstado({
     >
       <IconoMarea nombre={estilo.icono} size={22} color={estilo.acento} />
       <View style={styles.cuerpo}>
-        <Text style={[typography.subtitulo, { color: colors.texto }]}>{mensaje}</Text>
+        <Text
+          maxFontSizeMultiplier={1.6}
+          style={[typography.subtitulo, { color: colors.texto }]}
+        >
+          {mensaje}
+        </Text>
         {accionTexto && onAccion ? (
           <Pressable
             onPress={onAccion}
             accessibilityRole="button"
+            accessibilityHint="Ejecuta la acción sugerida para este aviso"
             style={[styles.botonAccion, { marginTop: spacing.xs }]}
           >
-            <Text style={[typography.etiqueta, { color: colors.primario }]}>{accionTexto}</Text>
+            <Text maxFontSizeMultiplier={1.5} style={[typography.etiqueta, { color: colors.primario }]}>
+              {accionTexto}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -79,13 +88,13 @@ const styles = StyleSheet.create({
     flex: 1
   },
   botonAccion: {
-    minHeight: 36,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start'
   },
   botonCerrar: {
-    minWidth: 36,
-    minHeight: 36,
+    minWidth: 44,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center'
   }

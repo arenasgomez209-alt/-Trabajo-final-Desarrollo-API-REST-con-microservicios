@@ -12,6 +12,8 @@ export const URLS_SERVICIOS = {
 };
 
 export const TIMEOUT_COLD_START_MS = 75000;
+const MAX_REINTENTOS_GET = 1;
+const ESPERA_REINTENTO_MS = 1600;
 
 let tokenMemoria = null;
 let onNoAutorizado = null;
@@ -24,13 +26,23 @@ export function registrarManejadorNoAutorizado(callback) {
   onNoAutorizado = typeof callback === 'function' ? callback : null;
 }
 
+function esperar(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function esFalloTransitorioGet(error) {
+  const status = error?.response?.status;
+  const esErrorRed = !error?.response && error?.code !== 'ECONNABORTED';
+  return status === 502 || status === 503 || status === 504 || esErrorRed;
+}
+
 /**
- * Traduce los errores del backend ({ error, detalles }) o de red a un objeto claro en español.
+ * Traduce los errores del backend ({ error, detalles }) o de red a lenguaje humano en español.
  */
 export function construirErrorUsuario(error) {
   if (error?.code === 'ECONNABORTED' || String(error?.message || '').toLowerCase().includes('timeout')) {
     const err = new Error(
-      'El servidor tardó demasiado en despertar. En el plan gratuito puede tomar hasta un minuto; intenta de nuevo.'
+      'El servidor tardó demasiado en responder mientras despertaba. Toca Reintentar.'
     );
     err.status = 504;
     err.detalles = [];
@@ -40,7 +52,7 @@ export function construirErrorUsuario(error) {
 
   if (!error?.response) {
     const err = new Error(
-      'No se pudo conectar con el servidor. Verifica tu internet o espera unos segundos mientras despierta.'
+      'Parece que no hay internet o el servidor sigue despertando. Revisa tu conexión e intenta de nuevo.'
     );
     err.status = 0;
     err.detalles = [];
@@ -61,10 +73,10 @@ export function construirErrorUsuario(error) {
   if (!mensaje) {
     if (status === 401) mensaje = 'Tu sesión venció o las credenciales son incorrectas.';
     else if (status === 403) mensaje = 'Debes verificar tu correo antes de iniciar sesión.';
-    else if (status === 404) mensaje = 'No encontramos el registro solicitado.';
-    else if (status === 409) mensaje = 'Ya existe un registro igual o está relacionado con otros datos.';
-    else if (status >= 502) mensaje = 'El servicio está despertando o temporalmente caído. Intenta de nuevo.';
-    else mensaje = 'Ocurrió un problema inesperado con la solicitud.';
+    else if (status === 404) mensaje = 'No encontramos ese registro.';
+    else if (status === 409) mensaje = 'Ya existe un registro igual o está vinculado con otros datos.';
+    else if (status >= 502) mensaje = 'El servidor está despertando. Toca Reintentar en unos segundos.';
+    else mensaje = 'No pudimos completar la solicitud. Intenta de nuevo.';
   }
 
   const err = new Error(mensaje);
@@ -104,8 +116,25 @@ function crearClienteServicio(baseURL) {
   cliente.interceptors.response.use(
     (response) => response,
     async (error) => {
+      const config = error?.config;
+      const metodo = String(config?.method || 'get').toLowerCase();
+      const intentos = config?._reintentos || 0;
+
+      // Reintento automático suave solo en lecturas GET ante fallos transitorios de despertar
+      if (
+        config &&
+        !config._sinReintento &&
+        metodo === 'get' &&
+        intentos < MAX_REINTENTOS_GET &&
+        esFalloTransitorioGet(error)
+      ) {
+        config._reintentos = intentos + 1;
+        await esperar(ESPERA_REINTENTO_MS);
+        return cliente(config);
+      }
+
       const status = error?.response?.status;
-      if (status === 401 && !error?.config?._omitirLogout401 && onNoAutorizado) {
+      if (status === 401 && !config?._omitirLogout401 && onNoAutorizado) {
         onNoAutorizado('Tu sesión venció o dejó de ser válida. Inicia sesión nuevamente.');
       }
       return Promise.reject(construirErrorUsuario(error));

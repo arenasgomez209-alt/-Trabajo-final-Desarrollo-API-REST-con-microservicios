@@ -9,6 +9,8 @@ import {
   guardarTokenSeguro,
   obtenerTokenSeguro
 } from '../utils/almacenamiento';
+import { limpiarCachesSesion } from '../utils/cacheLocal';
+import { despertarServiciosSilencioso } from '../services/wakeUpService';
 
 const AuthContext = createContext(null);
 
@@ -20,7 +22,7 @@ export function AuthProvider({ children }) {
 
   const cerrarSesion = useCallback(async (mensajeAviso = '') => {
     establecerTokenHttp(null);
-    await eliminarTokenSeguro();
+    await Promise.all([eliminarTokenSeguro(), limpiarCachesSesion()]);
     setToken(null);
     setUsuario(null);
     setAvisoSesion(mensajeAviso);
@@ -32,6 +34,10 @@ export function AuthProvider({ children }) {
     });
     return () => registrarManejadorNoAutorizado(null);
   }, [cerrarSesion]);
+
+  useEffect(() => {
+    despertarServiciosSilencioso();
+  }, []);
 
   useEffect(() => {
     let activo = true;

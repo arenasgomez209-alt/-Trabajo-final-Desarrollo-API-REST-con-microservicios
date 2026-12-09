@@ -4,7 +4,7 @@ import { useTemaMarea } from '../theme';
 import { IconoMarea } from './icons';
 
 /**
- * Botón accesible (>= 48 px) con variantes de la paleta Marea y proveedores OAuth.
+ * Botón accesible (>= 48 px) con soporte para letra grande y variantes Marea.
  */
 export default function Boton({
   titulo,
@@ -14,6 +14,7 @@ export default function Boton({
   deshabilitado = false,
   icono,
   accessibilityLabel,
+  accessibilityHint,
   style
 }) {
   const tema = useTemaMarea();
@@ -89,6 +90,7 @@ export default function Boton({
       disabled={inactivo}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || titulo}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactivo, busy: cargando }}
       style={({ pressed }) => [
         styles.base,
@@ -111,6 +113,7 @@ export default function Boton({
         <View style={[styles.contenido, { gap: spacing.sm }]}>
           {icono ? <IconoMarea nombre={icono} size={20} color={configuracion.texto} /> : null}
           <Text
+            maxFontSizeMultiplier={1.45}
             style={[
               typography.etiqueta,
               styles.texto,
@@ -134,10 +137,12 @@ const styles = StyleSheet.create({
   contenido: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center'
+    justifyContent: 'center',
+    flexWrap: 'wrap'
   },
   texto: {
-    fontWeight: '700'
+    fontWeight: '700',
+    textAlign: 'center'
   },
   presionado: {
     opacity: 0.92,

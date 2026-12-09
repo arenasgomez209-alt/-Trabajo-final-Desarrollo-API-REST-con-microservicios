@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useTemaMarea } from '../../../components/theme';
 import BannerEstado from '../../../components/ui/BannerEstado';
 import Boton from '../../../components/ui/Boton';
@@ -8,6 +8,7 @@ import EstadoVista from '../../../components/ui/EstadoVista';
 import ModalConfirmacion from '../../../components/ui/ModalConfirmacion';
 import ModalFormulario from '../../../components/ui/ModalFormulario';
 import SelectorLista from '../../../components/ui/SelectorLista';
+import SkeletonTarjeta from '../../../components/ui/SkeletonTarjeta';
 import TarjetaMarea from '../../../components/ui/TarjetaMarea';
 import { IconRedes, IconTelefonos, IconoMarea } from '../../../components/ui/icons';
 import {
@@ -264,12 +265,7 @@ export default function PersonaDetalleModal({
         }
       >
         {(cargando || !persona || persona.id !== personaId) && !errorCarga ? (
-          <EstadoVista
-            tipo="cargando"
-            titulo="Cargando detalle de la persona..."
-            mensaje="Si el servidor estaba dormido, puede tardar unos segundos."
-            colorModulo={colors.personas}
-          />
+          <SkeletonTarjeta modulo="personas" cantidad={3} />
         ) : errorCarga ? (
           <EstadoVista
             tipo="error"
@@ -349,14 +345,20 @@ export default function PersonaDetalleModal({
               (persona.telefonos || []).map((tel) => (
                 <TarjetaMarea key={tel.id} modulo="telefonos">
                   <View style={styles.filaEntre}>
-                    <View style={styles.flex}>
-                      <Text style={[typography.tituloSeccion, { color: colors.texto }]}>
+                    <Pressable
+                      onPress={() => Linking.openURL(`tel:${String(tel.numero || '').replace(/\s+/g, '')}`).catch(() => {})}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Llamar al ${tel.numero}`}
+                      accessibilityHint="Abre el marcador telefónico"
+                      style={styles.flex}
+                    >
+                      <Text maxFontSizeMultiplier={1.45} style={[typography.tituloSeccion, { color: colors.texto }]}>
                         {tel.numero}
                       </Text>
-                      <Text style={[typography.subtitulo, { color: colors.textoSuave }]}>
-                        {tel.tipo} · {tel.activo === 1 ? 'Activo' : 'Inactivo'}
+                      <Text maxFontSizeMultiplier={1.5} style={[typography.subtitulo, { color: colors.textoSuave }]}>
+                        {tel.tipo} · {tel.activo === 1 ? 'Activo' : 'Inactivo'} · Toca para llamar
                       </Text>
-                    </View>
+                    </Pressable>
                     <View style={[styles.accionesMini, { gap: spacing.xs }]}>
                       <Pressable
                         onPress={() => abrirEditarTelefono(tel)}
@@ -430,17 +432,27 @@ export default function PersonaDetalleModal({
                   modulo="redes"
                 >
                   <View style={styles.filaEntre}>
-                    <View style={styles.flex}>
-                      <Text style={[typography.tituloSeccion, { color: colors.texto }]}>
+                    <Pressable
+                      onPress={() => {
+                        if (/^https?:\/\//i.test(String(perf.url_perfil || ''))) {
+                          Linking.openURL(perf.url_perfil).catch(() => {});
+                        }
+                      }}
+                      accessibilityRole="link"
+                      accessibilityLabel={`Abrir ${perf.red_social}: ${perf.url_perfil}`}
+                      style={styles.flex}
+                    >
+                      <Text maxFontSizeMultiplier={1.45} style={[typography.tituloSeccion, { color: colors.texto }]}>
                         {perf.red_social}
                       </Text>
                       <Text
                         numberOfLines={1}
-                        style={[typography.subtitulo, { color: colors.textoSuave }]}
+                        maxFontSizeMultiplier={1.5}
+                        style={[typography.subtitulo, { color: colors.redes }]}
                       >
                         {perf.url_perfil}
                       </Text>
-                    </View>
+                    </Pressable>
                     <View style={[styles.accionesMini, { gap: spacing.xs }]}>
                       <Pressable
                         onPress={() => abrirEditarPerfil(perf)}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTemaMarea } from '../../../components/theme';
 import BannerEstado from '../../../components/ui/BannerEstado';
@@ -9,7 +9,9 @@ import EncabezadoModulo from '../../../components/ui/EncabezadoModulo';
 import EstadoVista from '../../../components/ui/EstadoVista';
 import ModalConfirmacion from '../../../components/ui/ModalConfirmacion';
 import ModalFormulario from '../../../components/ui/ModalFormulario';
+import SkeletonTarjeta from '../../../components/ui/SkeletonTarjeta';
 import TarjetaMarea from '../../../components/ui/TarjetaMarea';
+import ToastMarea from '../../../components/ui/ToastMarea';
 import { IconRedes, IconoMarea } from '../../../components/ui/icons';
 import {
   actualizarRedSocial,
@@ -17,6 +19,7 @@ import {
   eliminarRedSocial,
   listarRedesSociales
 } from '../../services/gestionService';
+import { guardarCacheRedes, leerCacheRedes } from '../../utils/cacheLocal';
 import { validarTextoRequerido } from '../../utils/validaciones';
 
 export default function RedesYPerfilesModule() {
@@ -29,13 +32,16 @@ export default function RedesYPerfilesModule() {
   const [avisoColdStart, setAvisoColdStart] = useState(false);
   const [errorCarga, setErrorCarga] = useState('');
   const [aviso, setAviso] = useState(null);
+  const [toast, setToast] = useState(null);
 
   // Modal Red Social
   const [modalRedVisible, setModalRedVisible] = useState(false);
   const [redEditandoId, setRedEditandoId] = useState(null);
+  const [nombreInicial, setNombreInicial] = useState('');
   const [nombreRed, setNombreRed] = useState('');
   const [errorRed, setErrorRed] = useState('');
   const [guardandoRed, setGuardandoRed] = useState(false);
+  const [confirmDescartar, setConfirmDescartar] = useState(false);
 
   // Confirmación eliminar
   const [redAEliminar, setRedAEliminar] = useState(null);
@@ -51,7 +57,9 @@ export default function RedesYPerfilesModule() {
 
     try {
       const listaRedes = await listarRedesSociales();
-      setRedes(Array.isArray(listaRedes) ? listaRedes : []);
+      const limpia = Array.isArray(listaRedes) ? listaRedes : [];
+      setRedes(limpia);
+      await guardarCacheRedes(limpia);
     } catch (err) {
       setErrorCarga(err.message);
     } finally {
@@ -69,14 +77,24 @@ export default function RedesYPerfilesModule() {
     }, 4000);
 
     (async () => {
+      const cache = await leerCacheRedes();
+      if (activo && cache && cache.length > 0) {
+        setRedes(cache);
+        setCargando(false);
+      }
+
       try {
         const listaRedes = await listarRedesSociales();
         if (activo) {
+          const limpia = Array.isArray(listaRedes) ? listaRedes : [];
           setErrorCarga('');
-          setRedes(Array.isArray(listaRedes) ? listaRedes : []);
+          setRedes(limpia);
+          await guardarCacheRedes(limpia);
         }
       } catch (err) {
-        if (activo) setErrorCarga(err.message);
+        if (activo && (!cache || cache.length === 0)) {
+          setErrorCarga(err.message);
+        }
       } finally {
         clearTimeout(coldTimer);
         if (activo) {
@@ -99,18 +117,30 @@ export default function RedesYPerfilesModule() {
     return redes.filter((r) => String(r.nombre || '').toLowerCase().includes(q));
   }, [redes, busqueda]);
 
-  function abrirCrearRed() {
+  const abrirCrearRed = useCallback(() => {
     setRedEditandoId(null);
+    setNombreInicial('');
     setNombreRed('');
     setErrorRed('');
     setModalRedVisible(true);
-  }
+  }, []);
 
-  function abrirEditarRed(red) {
+  const abrirEditarRed = useCallback((red) => {
     setRedEditandoId(red.id);
-    setNombreRed(red.nombre || '');
+    const val = red.nombre || '';
+    setNombreInicial(val);
+    setNombreRed(val);
     setErrorRed('');
     setModalRedVisible(true);
+  }, []);
+
+  function intentarCerrarModalRed() {
+    if (guardandoRed) return;
+    if (nombreRed !== nombreInicial) {
+      setConfirmDescartar(true);
+      return;
+    }
+    setModalRedVisible(false);
   }
 
   async function guardarRed() {
@@ -125,10 +155,10 @@ export default function RedesYPerfilesModule() {
     try {
       if (redEditandoId) {
         await actualizarRedSocial(redEditandoId, { nombre: nombreRed.trim() });
-        setAviso({ tipo: 'exito', texto: 'Red social actualizada correctamente.' });
+        setToast({ tipo: 'exito', texto: 'Red social actualizada.' });
       } else {
         await crearRedSocial({ nombre: nombreRed.trim() });
-        setAviso({ tipo: 'exito', texto: 'Red social creada correctamente.' });
+        setToast({ tipo: 'exito', texto: 'Red social agregada al catálogo.' });
       }
       setModalRedVisible(false);
       await cargarDatos(true);
@@ -141,19 +171,25 @@ export default function RedesYPerfilesModule() {
 
   async function ejecutarEliminacion() {
     if (!redAEliminar) return;
+    const objetivo = redAEliminar;
+    const respaldo = redes;
+
     setEliminando(true);
     setAviso(null);
+    setRedAEliminar(null);
+    const nuevaLista = redes.filter((r) => r.id !== objetivo.id);
+    setRedes(nuevaLista);
+
     try {
-      await eliminarRedSocial(redAEliminar.id);
-      setAviso({ tipo: 'exito', texto: 'Red social eliminada correctamente.' });
-      setRedAEliminar(null);
-      await cargarDatos(true);
+      await eliminarRedSocial(objetivo.id);
+      await guardarCacheRedes(nuevaLista);
+      setToast({ tipo: 'exito', texto: `Red "${objetivo.nombre}" eliminada.` });
     } catch (err) {
-      setRedAEliminar(null);
+      setRedes(respaldo);
       if (err.status === 409) {
         setAviso({
           tipo: 'error',
-          texto: 'Esta red tiene perfiles asociados y no se puede eliminar.'
+          texto: `No se puede eliminar "${objetivo.nombre}" porque hay personas que tienen un perfil en esa red.`
         });
       } else {
         setAviso({ tipo: 'error', texto: err.message });
@@ -162,6 +198,51 @@ export default function RedesYPerfilesModule() {
       setEliminando(false);
     }
   }
+
+  const keyExtractor = useCallback((item) => `red-${item.id}`, []);
+  const renderItem = useCallback(
+    ({ item }) => (
+      <View style={styles.marco}>
+        <TarjetaMarea modulo="redes">
+          <View style={styles.filaEntre}>
+            <View style={styles.flex}>
+              <Text maxFontSizeMultiplier={1.45} style={[typography.tituloSeccion, { color: colors.texto }]}>
+                {item.nombre}
+              </Text>
+              <Text maxFontSizeMultiplier={1.5} style={[typography.detalle, { color: colors.textoSuave }]}>
+                ID #{item.id}
+              </Text>
+            </View>
+            <View style={[styles.accionesMini, { gap: spacing.xs }]}>
+              <Pressable
+                onPress={() => abrirEditarRed(item)}
+                accessibilityRole="button"
+                accessibilityLabel={`Editar red ${item.nombre}`}
+                style={[
+                  styles.btnMini,
+                  { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
+                ]}
+              >
+                <IconoMarea nombre="pencil-outline" size={20} color={colors.primario} />
+              </Pressable>
+              <Pressable
+                onPress={() => setRedAEliminar(item)}
+                accessibilityRole="button"
+                accessibilityLabel={`Eliminar red ${item.nombre}`}
+                style={[
+                  styles.btnMini,
+                  { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
+                ]}
+              >
+                <IconoMarea nombre="trash-outline" size={20} color={colors.error} />
+              </Pressable>
+            </View>
+          </View>
+        </TarjetaMarea>
+      </View>
+    ),
+    [colors, radii, spacing, typography, abrirEditarRed]
+  );
 
   return (
     <SafeAreaView style={[styles.seguro, { backgroundColor: colors.fondo }]} edges={['top']}>
@@ -197,6 +278,7 @@ export default function RedesYPerfilesModule() {
             onChangeText={setBusqueda}
             placeholder="Buscar red social..."
             placeholderTextColor={colors.textoSuave}
+            maxFontSizeMultiplier={1.5}
             accessibilityLabel="Buscar red social"
             style={[typography.cuerpo, styles.buscadorInput, { color: colors.texto }]}
           />
@@ -228,11 +310,7 @@ export default function RedesYPerfilesModule() {
 
       {cargando ? (
         <View style={[styles.marco, { paddingHorizontal: spacing.md }]}>
-          <EstadoVista
-            tipo="cargando"
-            titulo="Cargando catálogo de redes..."
-            colorModulo={colors.redes}
-          />
+          <SkeletonTarjeta modulo="redes" cantidad={4} />
         </View>
       ) : errorCarga ? (
         <View style={[styles.marco, { paddingHorizontal: spacing.md }]}>
@@ -247,12 +325,17 @@ export default function RedesYPerfilesModule() {
       ) : (
         <FlatList
           data={redesFiltradas}
-          keyExtractor={(item) => `red-${item.id}`}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
           refreshing={refrescando}
           onRefresh={() => {
             setRefrescando(true);
             cargarDatos(true);
           }}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS !== 'web'}
           contentContainerStyle={{
             paddingHorizontal: spacing.md,
             paddingBottom: spacing.xl
@@ -270,53 +353,12 @@ export default function RedesYPerfilesModule() {
               />
             </View>
           }
-          renderItem={({ item }) => (
-            <View style={styles.marco}>
-              <TarjetaMarea modulo="redes">
-                <View style={styles.filaEntre}>
-                  <View style={styles.flex}>
-                    <Text style={[typography.tituloSeccion, { color: colors.texto }]}>
-                      {item.nombre}
-                    </Text>
-                    <Text style={[typography.detalle, { color: colors.textoSuave }]}>
-                      ID #{item.id}
-                    </Text>
-                  </View>
-                  <View style={[styles.accionesMini, { gap: spacing.xs }]}>
-                    <Pressable
-                      onPress={() => abrirEditarRed(item)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Editar ${item.nombre}`}
-                      style={[
-                        styles.btnMini,
-                        { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
-                      ]}
-                    >
-                      <IconoMarea nombre="pencil-outline" size={20} color={colors.primario} />
-                    </Pressable>
-                    <Pressable
-                      onPress={() => setRedAEliminar(item)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Eliminar ${item.nombre}`}
-                      style={[
-                        styles.btnMini,
-                        { backgroundColor: colors.superficieAlta, borderRadius: radii.sm }
-                      ]}
-                    >
-                      <IconoMarea nombre="trash-outline" size={20} color={colors.error} />
-                    </Pressable>
-                  </View>
-                </View>
-              </TarjetaMarea>
-            </View>
-          )}
         />
       )}
 
-      {/* Modal Red Social */}
       <ModalFormulario
         visible={modalRedVisible}
-        onCerrar={() => setModalRedVisible(false)}
+        onCerrar={intentarCerrarModalRed}
         titulo={redEditandoId ? 'Editar red social' : 'Nueva red social'}
         pie={
           <Boton
@@ -334,9 +376,24 @@ export default function RedesYPerfilesModule() {
             if (errorRed) setErrorRed('');
           }}
           placeholder="Ej. GitHub, LinkedIn, Instagram"
+          returnKeyType="done"
+          onSubmitEditing={guardarRed}
           error={errorRed}
         />
       </ModalFormulario>
+
+      <ModalConfirmacion
+        visible={confirmDescartar}
+        titulo="¿Descartar cambios?"
+        mensaje="Tienes cambios sin guardar. Si cierras ahora, se perderán."
+        textoConfirmar="Descartar"
+        textoCancelar="Seguir editando"
+        onCancelar={() => setConfirmDescartar(false)}
+        onConfirmar={() => {
+          setConfirmDescartar(false);
+          setModalRedVisible(false);
+        }}
+      />
 
       <ModalConfirmacion
         visible={Boolean(redAEliminar)}
@@ -349,6 +406,13 @@ export default function RedesYPerfilesModule() {
         cargando={eliminando}
         onCancelar={() => setRedAEliminar(null)}
         onConfirmar={ejecutarEliminacion}
+      />
+
+      <ToastMarea
+        visible={Boolean(toast)}
+        mensaje={toast?.texto}
+        tipo={toast?.tipo}
+        onCerrar={() => setToast(null)}
       />
     </SafeAreaView>
   );
@@ -366,7 +430,7 @@ const styles = StyleSheet.create({
     gap: 8
   },
   buscadorInput: { flex: 1, paddingVertical: 10 },
-  limpiarBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  limpiarBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   filaEntre: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   accionesMini: { flexDirection: 'row' },
   btnMini: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }

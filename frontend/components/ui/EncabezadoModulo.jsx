@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTemaMarea } from '../theme';
 
 /**
- * Encabezado consistente para cada módulo con color de acento Marea y contador.
+ * Encabezado consistente para cada módulo, adaptable a fuentes grandes.
  */
 export default function EncabezadoModulo({
   icono,
@@ -30,9 +30,20 @@ export default function EncabezadoModulo({
       </View>
 
       <View style={styles.textos}>
-        <Text style={[typography.tituloPantalla, { color: colors.texto }]}>{titulo}</Text>
+        <Text
+          maxFontSizeMultiplier={1.45}
+          accessibilityRole="header"
+          style={[typography.tituloPantalla, { color: colors.texto }]}
+        >
+          {titulo}
+        </Text>
         {subtitulo ? (
-          <Text style={[typography.subtitulo, { color: colors.textoSuave }]}>{subtitulo}</Text>
+          <Text
+            maxFontSizeMultiplier={1.5}
+            style={[typography.subtitulo, { color: colors.textoSuave }]}
+          >
+            {subtitulo}
+          </Text>
         ) : null}
       </View>
 
@@ -44,7 +55,8 @@ export default function EncabezadoModulo({
 const styles = StyleSheet.create({
   fila: {
     flexDirection: 'row',
-    alignItems: 'center'
+    alignItems: 'center',
+    flexWrap: 'wrap'
   },
   cajaIcono: {
     width: 48,
@@ -54,6 +66,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   textos: {
-    flex: 1
+    flex: 1,
+    minWidth: 160
   }
 });

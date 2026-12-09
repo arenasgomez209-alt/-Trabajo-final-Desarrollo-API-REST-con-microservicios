@@ -7,9 +7,11 @@ import Boton from '../../../components/ui/Boton';
 import EncabezadoModulo from '../../../components/ui/EncabezadoModulo';
 import EstadoVista from '../../../components/ui/EstadoVista';
 import ModalConfirmacion from '../../../components/ui/ModalConfirmacion';
+import SkeletonTarjeta from '../../../components/ui/SkeletonTarjeta';
 import TarjetaMarea from '../../../components/ui/TarjetaMarea';
 import { IconPerfil, IconoMarea } from '../../../components/ui/icons';
 import { useAuth } from '../../context/AuthContext';
+import { verificarEstadoServicios } from '../../services/wakeUpService';
 
 export default function PerfilModule() {
   const { colors, radii, spacing, typography, esOscuro } = useTemaMarea();
@@ -19,6 +21,8 @@ export default function PerfilModule() {
   const [refrescando, setRefrescando] = useState(false);
   const [errorCarga, setErrorCarga] = useState('');
   const [confirmSalir, setConfirmSalir] = useState(false);
+  const [estadoServicios, setEstadoServicios] = useState(null);
+  const [probandoServicios, setProbandoServicios] = useState(false);
 
   const cargarPerfil = useCallback(
     async (esRefresh = false) => {
@@ -51,6 +55,16 @@ export default function PerfilModule() {
       activo = false;
     };
   }, [refrescarPerfil]);
+
+  async function comprobarServicios() {
+    setProbandoServicios(true);
+    try {
+      const res = await verificarEstadoServicios();
+      setEstadoServicios(res);
+    } finally {
+      setProbandoServicios(false);
+    }
+  }
 
   const proveedores = Array.isArray(usuario?.proveedores) ? usuario.proveedores : [];
 
@@ -87,7 +101,7 @@ export default function PerfilModule() {
           ) : null}
 
           {cargando && !usuario ? (
-            <EstadoVista tipo="cargando" titulo="Cargando perfil de cuenta..." />
+            <SkeletonTarjeta modulo="personas" cantidad={2} />
           ) : !usuario ? (
             <EstadoVista
               tipo="error"
@@ -109,16 +123,16 @@ export default function PerfilModule() {
                       }
                     ]}
                   >
-                    <Text style={[typography.tituloPantalla, { color: colors.primario }]}>
+                    <Text maxFontSizeMultiplier={1.4} style={[typography.tituloPantalla, { color: colors.primario }]}>
                       {String(usuario.nombre || 'U').charAt(0).toUpperCase()}
                     </Text>
                   </View>
 
                   <View style={styles.flex}>
-                    <Text style={[typography.tituloSeccion, { color: colors.texto }]}>
+                    <Text maxFontSizeMultiplier={1.45} style={[typography.tituloSeccion, { color: colors.texto }]}>
                       {usuario.nombre}
                     </Text>
-                    <Text style={[typography.subtitulo, { color: colors.textoSuave }]}>
+                    <Text maxFontSizeMultiplier={1.5} style={[typography.subtitulo, { color: colors.textoSuave }]}>
                       {usuario.correo}
                     </Text>
                     <View style={[styles.estadoFila, { marginTop: spacing.xs, gap: spacing.xs }]}>
@@ -128,6 +142,7 @@ export default function PerfilModule() {
                         color={usuario.verificada ? colors.exito : colors.aviso}
                       />
                       <Text
+                        maxFontSizeMultiplier={1.45}
                         style={[
                           typography.detalle,
                           { color: usuario.verificada ? colors.exito : colors.aviso }
@@ -141,10 +156,11 @@ export default function PerfilModule() {
               </TarjetaMarea>
 
               <TarjetaMarea modulo="redes">
-                <Text style={[typography.tituloSeccion, { color: colors.texto }]}>
+                <Text maxFontSizeMultiplier={1.45} style={[typography.tituloSeccion, { color: colors.texto }]}>
                   Métodos de acceso vinculados
                 </Text>
                 <Text
+                  maxFontSizeMultiplier={1.5}
                   style={[
                     typography.subtitulo,
                     { color: colors.textoSuave, marginBottom: spacing.sm }
@@ -179,7 +195,7 @@ export default function PerfilModule() {
                         size={16}
                         color={colors.primario}
                       />
-                      <Text style={[typography.etiqueta, { color: colors.primario }]}>
+                      <Text maxFontSizeMultiplier={1.45} style={[typography.etiqueta, { color: colors.primario }]}>
                         {prov.charAt(0).toUpperCase() + prov.slice(1)}
                       </Text>
                     </View>
@@ -188,17 +204,50 @@ export default function PerfilModule() {
               </TarjetaMarea>
 
               <TarjetaMarea modulo="primario">
-                <Text style={[typography.tituloSeccion, { color: colors.texto }]}>
-                  Apariencia y sesión
+                <Text maxFontSizeMultiplier={1.45} style={[typography.tituloSeccion, { color: colors.texto }]}>
+                  Estado de los servicios
                 </Text>
-                <Text style={[typography.subtitulo, { color: colors.textoSuave, marginTop: spacing.xs }]}>
-                  Tema actual: {esOscuro ? 'Modo oscuro (Marea)' : 'Modo claro (Marea)'} según la
-                  configuración de tu dispositivo.
+                <Text
+                  maxFontSizeMultiplier={1.5}
+                  style={[typography.subtitulo, { color: colors.textoSuave, marginTop: spacing.xs }]}
+                >
+                  Tema actual: {esOscuro ? 'Modo oscuro (Marea)' : 'Modo claro (Marea)'}. Si algún
+                  servidor estaba dormido, puedes despertarlo aquí.
                 </Text>
-                <Text style={[typography.detalle, { color: colors.textoSuave, marginTop: spacing.xs }]}>
-                  Tu sesión se guarda cifrada con almacenamiento seguro y nunca almacenamos tu
-                  contraseña.
-                </Text>
+
+                {estadoServicios ? (
+                  <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
+                    {[
+                      { nombre: 'Autenticación', ok: estadoServicios.auth },
+                      { nombre: 'Gestión de Personal', ok: estadoServicios.gestion },
+                      { nombre: 'Reportes PDF', ok: estadoServicios.reportes }
+                    ].map((srv) => (
+                      <View key={srv.nombre} style={styles.filaServicio}>
+                        <Text maxFontSizeMultiplier={1.45} style={[typography.etiqueta, { color: colors.texto }]}>
+                          {srv.nombre}
+                        </Text>
+                        <Text
+                          maxFontSizeMultiplier={1.45}
+                          style={[
+                            typography.detalle,
+                            { color: srv.ok ? colors.exito : colors.acento }
+                          ]}
+                        >
+                          {srv.ok ? 'En línea' : 'Despertando / Sin respuesta'}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+
+                <Boton
+                  titulo="Comprobar y despertar servidores"
+                  variante="suave"
+                  icono="pulse-outline"
+                  onPress={comprobarServicios}
+                  cargando={probandoServicios}
+                  style={{ marginTop: spacing.md }}
+                />
               </TarjetaMarea>
 
               <Boton
@@ -206,6 +255,7 @@ export default function PerfilModule() {
                 variante="peligro"
                 icono="log-out-outline"
                 onPress={() => setConfirmSalir(true)}
+                accessibilityHint="Cierra tu sesión y limpia la caché local"
                 style={{ marginTop: spacing.sm }}
               />
             </>
@@ -236,5 +286,11 @@ const styles = StyleSheet.create({
   avatar: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   estadoFila: { flexDirection: 'row', alignItems: 'center' },
   chipsFila: { flexDirection: 'row', flexWrap: 'wrap' },
-  chip: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, gap: 6 }
+  chip: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, gap: 6 },
+  filaServicio: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4
+  }
 });

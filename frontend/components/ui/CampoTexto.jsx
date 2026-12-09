@@ -4,7 +4,7 @@ import { useTemaMarea } from '../theme';
 import { IconoMarea } from './icons';
 
 /**
- * Campo de texto reutilizable con etiqueta, soporte de contraseña, ayuda y error inline.
+ * Campo de texto reutilizable con soporte de teclado fluido, letra grande y accesibilidad.
  */
 export default function CampoTexto({
   etiqueta,
@@ -15,6 +15,8 @@ export default function CampoTexto({
   ayuda,
   esPassword = false,
   multiline = false,
+  inputRef,
+  accessibilityHint,
   style,
   ...inputProps
 }) {
@@ -25,6 +27,7 @@ export default function CampoTexto({
     <View style={[styles.grupo, { marginTop: spacing.md }]}>
       {etiqueta ? (
         <Text
+          maxFontSizeMultiplier={1.5}
           style={[
             typography.etiqueta,
             { color: colors.texto, marginBottom: spacing.xs }
@@ -41,20 +44,23 @@ export default function CampoTexto({
             minHeight: objetivoTactil.minHeight,
             borderRadius: radii.md,
             borderColor: error ? colors.error : colors.borde,
-            backgroundColor: colors.superficieAlta,
+            backgroundColor: error ? colors.errorSuave : colors.superficieAlta,
             paddingHorizontal: spacing.md
           },
           multiline && styles.contenedorMultilinea
         ]}
       >
         <TextInput
+          ref={inputRef}
           value={valor}
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={colors.textoSuave}
           secureTextEntry={esPassword && !mostrarClave}
           multiline={multiline}
+          maxFontSizeMultiplier={1.5}
           accessibilityLabel={etiqueta || placeholder}
+          accessibilityHint={accessibilityHint}
           style={[
             typography.cuerpo,
             styles.input,
@@ -71,6 +77,7 @@ export default function CampoTexto({
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={mostrarClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            accessibilityHint="Alterna la visibilidad de la contraseña"
             style={styles.botonOjo}
           >
             <IconoMarea
@@ -84,13 +91,18 @@ export default function CampoTexto({
 
       {error ? (
         <Text
+          accessibilityRole="alert"
           accessibilityLiveRegion="polite"
+          maxFontSizeMultiplier={1.5}
           style={[typography.detalle, { color: colors.error, marginTop: spacing.xs }]}
         >
           {error}
         </Text>
       ) : ayuda ? (
-        <Text style={[typography.detalle, { color: colors.textoSuave, marginTop: spacing.xs }]}>
+        <Text
+          maxFontSizeMultiplier={1.5}
+          style={[typography.detalle, { color: colors.textoSuave, marginTop: spacing.xs }]}
+        >
           {ayuda}
         </Text>
       ) : null}

@@ -24,6 +24,7 @@ import {
   iniciarSesionCorreo,
   obtenerUrlInicioOAuth
 } from '../../services/authService';
+import { guardarUltimoCorreo, leerUltimoCorreo } from '../../utils/cacheLocal';
 import { validarCorreo } from '../../utils/validaciones';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -62,6 +63,21 @@ export default function LoginModule() {
   const [mostrarCanjeManual, setMostrarCanjeManual] = useState(false);
   const [codigoOAuth, setCodigoOAuth] = useState(String(params?.codigo || ''));
   const timerColdStartRef = useRef(null);
+  const passwordInputRef = useRef(null);
+
+  useEffect(() => {
+    if (params?.correo) return undefined;
+    let activo = true;
+    (async () => {
+      const ultimo = await leerUltimoCorreo();
+      if (activo && ultimo) {
+        setCorreo((prev) => prev || ultimo);
+      }
+    })();
+    return () => {
+      activo = false;
+    };
+  }, [params?.correo]);
 
   const iniciarTemporizadorColdStart = useCallback(() => {
     clearTimeout(timerColdStartRef.current);
@@ -157,10 +173,12 @@ export default function LoginModule() {
     iniciarTemporizadorColdStart();
 
     try {
+      const correoLimpio = correo.trim().toLowerCase();
       const resp = await iniciarSesionCorreo({
-        correo: correo.trim().toLowerCase(),
+        correo: correoLimpio,
         password
       });
+      await guardarUltimoCorreo(correoLimpio);
       await iniciarSesionConToken(resp.token, resp.usuario);
     } catch (err) {
       if (err.status === 403) {
@@ -302,10 +320,15 @@ export default function LoginModule() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordInputRef.current?.focus()}
                 error={erroresCampo.correo}
               />
 
               <CampoTexto
+                inputRef={passwordInputRef}
                 etiqueta="Contraseña"
                 valor={password}
                 onChangeText={(v) => {
@@ -315,6 +338,10 @@ export default function LoginModule() {
                 placeholder="Tu contraseña"
                 esPassword
                 autoCapitalize="none"
+                autoComplete="password"
+                textContentType="password"
+                returnKeyType="done"
+                onSubmitEditing={manejarLogin}
                 error={erroresCampo.password}
               />
 
@@ -322,16 +349,20 @@ export default function LoginModule() {
                 titulo="Iniciar sesión"
                 onPress={manejarLogin}
                 cargando={cargando}
+                accessibilityHint="Inicia sesión en tu cuenta con correo y contraseña"
                 style={{ marginTop: spacing.lg }}
               />
 
               <View style={[styles.enlacesFila, { marginTop: spacing.md, gap: spacing.sm }]}>
                 <Pressable
-                  onPress={() => router.push('/registro')}
+                  onPress={() =>
+                    router.push({ pathname: '/registro', params: { correo: correo.trim() } })
+                  }
                   accessibilityRole="button"
+                  accessibilityHint="Abre el formulario para crear una cuenta nueva"
                   style={styles.enlaceBtn}
                 >
-                  <Text style={[typography.etiqueta, { color: colors.primario }]}>
+                  <Text maxFontSizeMultiplier={1.5} style={[typography.etiqueta, { color: colors.primario }]}>
                     ¿No tienes cuenta? Regístrate
                   </Text>
                 </Pressable>

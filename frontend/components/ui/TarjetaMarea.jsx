@@ -8,6 +8,7 @@ export default function TarjetaMarea({
   modulo = 'personas', // 'personas' | 'telefonos' | 'redes' | 'reportes' | 'primario'
   onPress,
   accessibilityLabel,
+  accessibilityHint,
   children,
   style
 }) {
@@ -45,6 +46,7 @@ export default function TarjetaMarea({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
         style={({ pressed }) => [...estiloTarjeta, pressed && styles.presionada]}
       >
         {children}

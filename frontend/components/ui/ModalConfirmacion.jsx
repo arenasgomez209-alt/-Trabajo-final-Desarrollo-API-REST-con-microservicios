@@ -35,12 +35,17 @@ export default function ModalConfirmacion({
         >
           <View style={[styles.encabezado, { gap: spacing.sm, marginBottom: spacing.sm }]}>
             <IconoMarea nombre="warning-outline" size={24} color={colors.error} />
-            <Text style={[typography.tituloSeccion, { color: colors.texto, flex: 1 }]}>
+            <Text
+              maxFontSizeMultiplier={1.45}
+              accessibilityRole="header"
+              style={[typography.tituloSeccion, { color: colors.texto, flex: 1 }]}
+            >
               {titulo}
             </Text>
           </View>
 
           <Text
+            maxFontSizeMultiplier={1.55}
             style={[
               typography.cuerpo,
               { color: colors.textoSuave, marginBottom: spacing.lg }

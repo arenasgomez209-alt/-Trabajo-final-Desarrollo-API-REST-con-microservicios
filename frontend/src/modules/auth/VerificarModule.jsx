@@ -58,6 +58,7 @@ export default function VerificarModule() {
   });
 
   const timerColdRef = useRef(null);
+  const codigoInputRef = useRef(null);
 
   useEffect(() => {
     if (segundosEspera <= 0) return undefined;
@@ -191,19 +192,31 @@ export default function VerificarModule() {
                 placeholder="nombre@correo.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                returnKeyType="next"
+                onSubmitEditing={() => codigoInputRef.current?.focus()}
                 error={erroresCampo.correo}
               />
 
               <CampoTexto
+                inputRef={codigoInputRef}
                 etiqueta="Código de verificación (6 dígitos)"
                 valor={codigo}
                 onChangeText={(v) => {
                   setCodigo(v.replace(/\D/g, ''));
                   if (erroresCampo.codigo) setErroresCampo((p) => ({ ...p, codigo: '' }));
                 }}
-                placeholder="Ej. 482910"
+                placeholder="000000"
                 keyboardType="number-pad"
                 maxLength={6}
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+                returnKeyType="done"
+                onSubmitEditing={manejarVerificar}
+                ayuda="Revisa también spam o promociones. Vence en 15 minutos (máx. 5 intentos)."
+                style={styles.inputCodigo}
                 error={erroresCampo.codigo}
               />
 
@@ -238,5 +251,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   seguro: { flex: 1 },
   marco: { width: '100%', maxWidth: 540, alignSelf: 'center' },
-  volverBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44 }
+  volverBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  inputCodigo: {
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: 6,
+    textAlign: 'center'
+  }
 });
