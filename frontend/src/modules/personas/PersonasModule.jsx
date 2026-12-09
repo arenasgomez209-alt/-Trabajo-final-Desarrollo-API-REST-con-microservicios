@@ -24,18 +24,11 @@ import { validarFechaNoFutura, validarTextoRequerido } from '../../utils/validac
 import PersonaDetalleModal from './PersonaDetalleModal';
 import TarjetaPersona from './TarjetaPersona';
 
-const FILTROS_PERSONAS = [
-  { id: 'todas', label: 'Todas' },
-  { id: 'telefono', label: 'Con teléfono' },
-  { id: 'redes', label: 'Con redes' }
-];
-
 export default function PersonasModule() {
   const { colors, radii, spacing, typography } = useTemaMarea();
 
   const [personas, setPersonas] = useState([]);
   const [busqueda, setBusqueda] = useState('');
-  const [filtroActivo, setFiltroActivo] = useState('todas');
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [avisoColdStart, setAvisoColdStart] = useState(false);
@@ -134,10 +127,8 @@ export default function PersonasModule() {
 
   const personasFiltradas = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
+    if (!q) return personas;
     return personas.filter((p) => {
-      if (filtroActivo === 'telefono' && (!p.telefonos || p.telefonos.length === 0)) return false;
-      if (filtroActivo === 'redes' && (!p.perfiles || p.perfiles.length === 0)) return false;
-      if (!q) return true;
       const telefonosTxt = (p.telefonos || []).map((t) => `${t.numero} ${t.tipo}`).join(' ');
       const perfilesTxt = (p.perfiles || [])
         .map((perf) => `${perf.red_social} ${perf.url_perfil}`)
@@ -146,7 +137,7 @@ export default function PersonasModule() {
         .toLowerCase()
         .includes(q);
     });
-  }, [personas, busqueda, filtroActivo]);
+  }, [personas, busqueda]);
 
   const hayCambiosSinGuardar =
     nombre !== inicialForm.nombre ||
@@ -302,7 +293,7 @@ export default function PersonasModule() {
               borderColor: colors.borde,
               borderRadius: radii.md,
               paddingHorizontal: spacing.md,
-              marginBottom: spacing.sm
+              marginBottom: spacing.md
             }
           ]}
         >
@@ -326,40 +317,6 @@ export default function PersonasModule() {
               <IconoMarea nombre="close-circle" size={20} color={colors.textoSuave} />
             </Pressable>
           ) : null}
-        </View>
-
-        {/* Chips de filtro rápido */}
-        <View style={[styles.filtrosFila, { gap: spacing.xs, marginBottom: spacing.md }]}>
-          {FILTROS_PERSONAS.map((f) => {
-            const activo = filtroActivo === f.id;
-            return (
-              <Pressable
-                key={f.id}
-                onPress={() => setFiltroActivo(f.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: activo }}
-                style={[
-                  styles.chipFiltro,
-                  {
-                    backgroundColor: activo ? colors.primarioSuave : colors.superficie,
-                    borderColor: activo ? colors.primario : colors.borde,
-                    borderRadius: radii.lg,
-                    paddingHorizontal: spacing.md
-                  }
-                ]}
-              >
-                <Text
-                  maxFontSizeMultiplier={1.4}
-                  style={[
-                    typography.detalle,
-                    { color: activo ? colors.primario : colors.textoSuave }
-                  ]}
-                >
-                  {f.label}
-                </Text>
-              </Pressable>
-            );
-          })}
         </View>
 
         {avisoColdStart && cargando ? (
@@ -409,26 +366,17 @@ export default function PersonasModule() {
                 icono="people-outline"
                 colorModulo={colors.personas}
                 titulo={
-                  busqueda || filtroActivo !== 'todas'
-                    ? 'Sin coincidencias para este filtro'
+                  busqueda
+                    ? 'Sin coincidencias para tu búsqueda'
                     : 'Aún no hay personas registradas'
                 }
                 mensaje={
-                  busqueda || filtroActivo !== 'todas'
+                  busqueda
                     ? 'Prueba limpiar el filtro o buscar con otro término.'
                     : 'Crea la primera persona para empezar a gestionar sus teléfonos y redes.'
                 }
-                accionTexto={
-                  busqueda || filtroActivo !== 'todas' ? 'Mostrar todas' : 'Crear primera persona'
-                }
-                onAccion={
-                  busqueda || filtroActivo !== 'todas'
-                    ? () => {
-                        setBusqueda('');
-                        setFiltroActivo('todas');
-                      }
-                    : abrirCrear
-                }
+                accionTexto={busqueda ? 'Limpiar búsqueda' : 'Crear primera persona'}
+                onAccion={busqueda ? () => setBusqueda('') : abrirCrear}
               />
             </View>
           }
@@ -559,12 +507,5 @@ const styles = StyleSheet.create({
     gap: 8
   },
   buscadorInput: { flex: 1, paddingVertical: 10 },
-  limpiarBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  filtrosFila: { flexDirection: 'row', flexWrap: 'wrap' },
-  chipFiltro: {
-    borderWidth: 1,
-    minHeight: 38,
-    justifyContent: 'center',
-    paddingVertical: 6
-  }
+  limpiarBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }
 });

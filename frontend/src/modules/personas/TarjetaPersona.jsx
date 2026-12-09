@@ -22,13 +22,14 @@ function TarjetaPersonaBase({ item, onPress }) {
   const perfiles = Array.isArray(item.perfiles) ? item.perfiles : [];
 
   return (
-    <TarjetaMarea
-      modulo="personas"
-      onPress={() => onPress(item.id)}
-      accessibilityLabel={`Persona ${item.nombre} ${item.apellido}, ${item.ciudad}, ${item.edad} años`}
-      accessibilityHint="Toca para editar sus datos o gestionar sus teléfonos y redes"
-    >
-      <View style={styles.filaEntre}>
+    <TarjetaMarea modulo="personas">
+      <Pressable
+        onPress={() => onPress(item.id)}
+        accessibilityRole="button"
+        accessibilityLabel={`Persona ${item.nombre} ${item.apellido}, ${item.ciudad}, ${item.edad} años`}
+        accessibilityHint="Toca para editar sus datos o gestionar sus teléfonos y redes"
+        style={({ pressed }) => [styles.filaEntre, pressed && styles.presionado]}
+      >
         <View
           style={[
             styles.avatar,
@@ -56,7 +57,7 @@ function TarjetaPersonaBase({ item, onPress }) {
         </View>
 
         <IconoMarea nombre="chevron-forward" size={20} color={colors.textoSuave} />
-      </View>
+      </Pressable>
 
       <View
         style={[
@@ -158,6 +159,7 @@ export default TarjetaPersona;
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   filaEntre: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  presionado: { opacity: 0.85 },
   avatar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   seccionExtra: { borderTopWidth: 1 },
   bloqueRelacion: { flexDirection: 'row', alignItems: 'flex-start' },
