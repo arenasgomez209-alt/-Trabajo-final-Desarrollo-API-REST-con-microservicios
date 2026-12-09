@@ -130,7 +130,7 @@ export class AuthController {
     try {
       const redirectUri = String(req.query?.redirect_uri || '').trim();
       if (redirectUri && esRedirectPermitido(redirectUri)) {
-        res.cookie(COOKIE_OAUTH_REDIRECT, encodeURIComponent(redirectUri), {
+        res.cookie(COOKIE_OAUTH_REDIRECT, redirectUri, {
           httpOnly: true,
           sameSite: 'lax',
           secure: esPeticionHttps(req),
