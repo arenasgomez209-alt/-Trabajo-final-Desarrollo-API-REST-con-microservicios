@@ -1,13 +1,35 @@
-# Dependencias y entornos locales
+# Dependencias y entornos locales (nunca subir .env ni secretos)
 node_modules/
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
 .worktrees/
 
+# Expo y builds móviles/web
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+/ios
+/android
+frontend/ios/
+frontend/android/
+
+# Llaves y certificados
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
 # Logs y temporales
+.metro-health-check*
 *.log
 npm-debug.log*
+yarn-debug.*
+yarn-error.*
 .DS_Store
 Thumbs.db
+*.tsbuildinfo
