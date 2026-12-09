@@ -1,6 +1,6 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { createElement, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTemaMarea } from '../theme';
 import Boton from './Boton';
 import { IconoMarea } from './icons';
@@ -21,10 +21,10 @@ function parsearFechaLocal(valor) {
 }
 
 /**
- * Selector de fecha en formato AAAA-MM-DD con tope máximo en la fecha de hoy.
+ * Selector visual de fecha (calendario nativo en Web, iOS y Android) con salida AAAA-MM-DD.
  */
 export default function SelectorFecha({ etiqueta, valor, onChangeFecha, error }) {
-  const { colors, radii, spacing, typography, objetivoTactil } = useTemaMarea();
+  const { colors, radii, spacing, typography, objetivoTactil, esOscuro } = useTemaMarea();
   const [mostrarPicker, setMostrarPicker] = useState(false);
 
   const hoy = new Date();
@@ -52,20 +52,26 @@ export default function SelectorFecha({ etiqueta, valor, onChangeFecha, error })
           ]}
         >
           <IconoMarea nombre="calendar-outline" size={20} color={colors.primario} />
-          <TextInput
-            value={valor}
-            onChangeText={onChangeFecha}
-            placeholder="AAAA-MM-DD"
-            placeholderTextColor={colors.textoSuave}
-            maxLength={10}
-            accessibilityLabel={etiqueta || 'Fecha de nacimiento'}
-            style={[
-              typography.cuerpo,
-              styles.inputWeb,
-              { color: colors.texto, marginLeft: spacing.sm }
-            ]}
-          />
-          <Text style={[typography.detalle, { color: colors.textoSuave }]}>máx. {hoyISO}</Text>
+          <View style={[styles.webInputWrap, { marginLeft: spacing.sm }]}>
+            {createElement('input', {
+              type: 'date',
+              value: valor || '',
+              max: hoyISO,
+              'aria-label': etiqueta || 'Fecha de nacimiento',
+              onChange: (e) => onChangeFecha(e?.target?.value || ''),
+              style: {
+                width: '100%',
+                minHeight: 40,
+                border: 'none',
+                outline: 'none',
+                backgroundColor: 'transparent',
+                color: colors.texto,
+                fontSize: 15,
+                fontFamily: 'inherit',
+                colorScheme: esOscuro ? 'dark' : 'light'
+              }
+            })}
+          </View>
         </View>
       ) : (
         <>
@@ -96,7 +102,7 @@ export default function SelectorFecha({ etiqueta, valor, onChangeFecha, error })
                 }
               ]}
             >
-              {valor || 'Toca para elegir fecha (AAAA-MM-DD)'}
+              {valor || 'Toca para elegir en el calendario'}
             </Text>
             <IconoMarea nombre="chevron-down" size={18} color={colors.textoSuave} />
           </Pressable>
@@ -149,9 +155,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1
   },
-  inputWeb: {
+  webInputWrap: {
     flex: 1,
-    paddingVertical: 10
+    justifyContent: 'center'
   },
   textoFecha: {
     flex: 1
