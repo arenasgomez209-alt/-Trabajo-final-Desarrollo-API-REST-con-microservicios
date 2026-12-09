@@ -1,5 +1,63 @@
 import { AuthService } from '../services/AuthService.js';
 
+const COOKIE_OAUTH_REDIRECT = 'oauth_redirect';
+
+function esRedirectPermitido(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl);
+    const esquemaMovil = `${(process.env.MOBILE_APP_SCHEME || 'mareaapp').replace(/:$/, '')}:`;
+    if (parsed.protocol === esquemaMovil || parsed.protocol === 'exp:') {
+      return true;
+    }
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return true;
+    }
+    const permitidos = String(process.env.CORS_ORIGIN || '')
+      .split(',')
+      .map((o) => o.trim())
+      .filter((o) => o && o !== '*');
+    if (process.env.APP_REDIRECT_URL) {
+      permitidos.push(process.env.APP_REDIRECT_URL);
+    }
+    return permitidos.some((base) => {
+      try {
+        return new URL(base).origin === parsed.origin;
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
+}
+
+function leerCookie(req, nombre) {
+  const header = req.headers?.cookie;
+  if (!header) return null;
+  for (const parte of header.split(';')) {
+    const idx = parte.indexOf('=');
+    if (idx === -1) continue;
+    const clave = parte.slice(0, idx).trim();
+    if (clave === nombre) {
+      try {
+        return decodeURIComponent(parte.slice(idx + 1).trim());
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+function esPeticionHttps(req) {
+  const proto = String(req.headers?.['x-forwarded-proto'] || '').toLowerCase();
+  return Boolean(req.secure || proto.includes('https'));
+}
+
 /**
  * Controlador de autenticación. No contiene SQL; delega en AuthService y reenvía errores a errorHandler.
  */
@@ -68,40 +126,62 @@ export class AuthController {
     }
   }
 
-  async iniciarGoogle(_req, res, next) {
+  async #iniciarOAuthProveedor(proveedor, req, res, next) {
     try {
-      const url = await this.#authService.iniciarOAuth('google');
+      const redirectUri = String(req.query?.redirect_uri || '').trim();
+      if (redirectUri && esRedirectPermitido(redirectUri)) {
+        res.cookie(COOKIE_OAUTH_REDIRECT, encodeURIComponent(redirectUri), {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: esPeticionHttps(req),
+          maxAge: 10 * 60 * 1000,
+          path: '/api/auth'
+        });
+      }
+      const url = await this.#authService.iniciarOAuth(proveedor);
       res.redirect(302, url);
     } catch (err) {
       next(err);
     }
   }
 
-  async callbackGoogle(req, res, next) {
+  async #callbackOAuthProveedor(proveedor, req, res, next) {
     try {
-      const redirectUrl = await this.#authService.procesarCallbackOAuth('google', req.query);
+      const guardado = leerCookie(req, COOKIE_OAUTH_REDIRECT);
+      const redirectOverride = guardado && esRedirectPermitido(guardado) ? guardado : null;
+      if (guardado !== null) {
+        res.clearCookie(COOKIE_OAUTH_REDIRECT, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: esPeticionHttps(req),
+          path: '/api/auth'
+        });
+      }
+      const redirectUrl = await this.#authService.procesarCallbackOAuth(
+        proveedor,
+        req.query,
+        redirectOverride
+      );
       res.redirect(302, redirectUrl);
     } catch (err) {
       next(err);
     }
   }
 
-  async iniciarFacebook(_req, res, next) {
-    try {
-      const url = await this.#authService.iniciarOAuth('facebook');
-      res.redirect(302, url);
-    } catch (err) {
-      next(err);
-    }
+  iniciarGoogle(req, res, next) {
+    return this.#iniciarOAuthProveedor('google', req, res, next);
   }
 
-  async callbackFacebook(req, res, next) {
-    try {
-      const redirectUrl = await this.#authService.procesarCallbackOAuth('facebook', req.query);
-      res.redirect(302, redirectUrl);
-    } catch (err) {
-      next(err);
-    }
+  callbackGoogle(req, res, next) {
+    return this.#callbackOAuthProveedor('google', req, res, next);
+  }
+
+  iniciarFacebook(req, res, next) {
+    return this.#iniciarOAuthProveedor('facebook', req, res, next);
+  }
+
+  callbackFacebook(req, res, next) {
+    return this.#callbackOAuthProveedor('facebook', req, res, next);
   }
 
   async intercambiarTokenOAuth(req, res, next) {
