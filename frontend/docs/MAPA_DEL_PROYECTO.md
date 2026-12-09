@@ -7,7 +7,7 @@ Guía rápida de dónde está cada archivo, para qué sirve y cómo abrirlo.
 | Archivo | Qué hace | Cómo verlo / abrirlo |
 |---|---|---|
 | `package.json` | Dependencias Expo SDK 58 y scripts (`start`, `android`, `ios`, `web`, `lint`) | Editor de código en `frontend/package.json` |
-| `app.json` | Nombre `"Personal Marea"`, `scheme: "mareaapp"`, `userInterfaceStyle: "automatic"` | Editor de código en `frontend/app.json` |
+| `app.json` | Nombre `"Almacenamiento de Personas"`, `scheme: "mareaapp"`, `userInterfaceStyle: "automatic"` | Editor de código en `frontend/app.json` |
 | `.env.example` | Plantilla de las 3 URLs de Render y esquema OAuth | Editor de código en `frontend/.env.example` |
 | `.env` | Variables activas locales (excluido de Git) | Editor de código en `frontend/.env` |
 | `.gitignore` | Excluye `.env`, `node_modules/`, `.expo/` y llaves | Editor de código en `frontend/.gitignore` |

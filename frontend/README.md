@@ -1,4 +1,4 @@
-# Personal Marea App — React Native (Expo)
+# Almacenamiento de Personas — React Native (Expo)
 
 Aplicación móvil y web en **React Native + Expo Router** con diseño **"Marea"** (soporte automático de modo claro y oscuro) conectada a los 3 microservicios desplegados de **Gestión de Personal**:
 

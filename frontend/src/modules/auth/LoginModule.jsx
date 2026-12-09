@@ -251,7 +251,7 @@ export default function LoginModule() {
                 <IconoMarea nombre="water-outline" size={30} color={colors.textoSobrePrimario} />
               </View>
               <Text style={[typography.tituloPantalla, { color: colors.texto, marginTop: spacing.sm }]}>
-                Personal Marea
+                Almacenamiento de Personas
               </Text>
               <Text style={[typography.subtitulo, { color: colors.textoSuave, textAlign: 'center' }]}>
                 Gestiona personas, teléfonos, redes sociales y reportes PDF desde tu móvil

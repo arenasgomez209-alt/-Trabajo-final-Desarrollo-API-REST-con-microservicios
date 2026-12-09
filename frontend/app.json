@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Personal Marea",
-    "slug": "personal-marea-app",
+    "name": "Almacenamiento de Personas",
+    "slug": "almacenamiento-de-personas",
     "scheme": "mareaapp",
     "version": "1.0.0",
     "orientation": "portrait",

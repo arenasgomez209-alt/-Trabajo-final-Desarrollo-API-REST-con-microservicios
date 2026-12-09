@@ -29,7 +29,7 @@ function NavegadorRaiz() {
   return (
     <>
       <StatusBar style={tema.esOscuro ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, title: 'Almacenamiento de Personas' }}>
         <Stack.Protected guard={estaAutenticado}>
           <Stack.Screen name="(tabs)" />
         </Stack.Protected>
