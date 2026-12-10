@@ -72,10 +72,10 @@ function TarjetaPersonaBase({ item, onPress }) {
       >
         {/* Teléfonos interactivos */}
         <View style={[styles.bloqueRelacion, { gap: spacing.xs }]}>
-          <IconoMarea nombre="call-outline" size={16} color={colors.telefonos} />
+          <IconoMarea nombre="call-outline" size={16} color={colors.success} />
           <View style={styles.flex}>
             {telefonos.length === 0 ? (
-              <Text maxFontSizeMultiplier={1.5} style={[typography.detalle, { color: colors.textoSuave }]}>
+              <Text maxFontSizeMultiplier={1.5} style={[typography.detalle, { color: colors.textMuted }]}>
                 Sin teléfonos registrados
               </Text>
             ) : (
@@ -90,13 +90,13 @@ function TarjetaPersonaBase({ item, onPress }) {
                     style={({ pressed }) => [
                       styles.chipDato,
                       {
-                        backgroundColor: pressed ? colors.primarioSuave : colors.superficieAlta,
-                        borderColor: colors.telefonos,
+                        backgroundColor: pressed ? colors.primary : colors.surfaceAlt,
+                        borderColor: colors.border,
                         borderRadius: radii.sm
                       }
                     ]}
                   >
-                    <Text maxFontSizeMultiplier={1.45} style={[typography.detalle, { color: colors.texto }]}>
+                    <Text maxFontSizeMultiplier={1.45} style={[typography.detalle, { color: colors.dark }]}>
                       {tel.numero} ({tel.tipo})
                     </Text>
                   </Pressable>
@@ -108,10 +108,10 @@ function TarjetaPersonaBase({ item, onPress }) {
 
         {/* Perfiles sociales interactivos */}
         <View style={[styles.bloqueRelacion, { gap: spacing.xs }]}>
-          <IconoMarea nombre="share-social-outline" size={16} color={colors.redes} />
+          <IconoMarea nombre="share-social-outline" size={16} color={colors.success} />
           <View style={styles.flex}>
             {perfiles.length === 0 ? (
-              <Text maxFontSizeMultiplier={1.5} style={[typography.detalle, { color: colors.textoSuave }]}>
+              <Text maxFontSizeMultiplier={1.5} style={[typography.detalle, { color: colors.textMuted }]}>
                 Sin perfiles sociales
               </Text>
             ) : (
@@ -125,23 +125,23 @@ function TarjetaPersonaBase({ item, onPress }) {
                     style={({ pressed }) => [
                       styles.perfilFila,
                       {
-                        backgroundColor: pressed ? colors.primarioSuave : colors.superficieAlta,
-                        borderColor: colors.redes,
+                        backgroundColor: pressed ? colors.primary : colors.surfaceAlt,
+                        borderColor: colors.accent,
                         borderRadius: radii.sm
                       }
                     ]}
                   >
-                    <Text maxFontSizeMultiplier={1.45} style={[typography.detalle, { color: colors.redes }]}>
+                    <Text maxFontSizeMultiplier={1.45} style={[typography.detalle, { color: colors.dark }]}>
                       {perf.red_social}:
                     </Text>
                     <Text
                       numberOfLines={1}
                       maxFontSizeMultiplier={1.45}
-                      style={[typography.detalle, { color: colors.textoSuave, flex: 1 }]}
+                      style={[typography.detalle, { color: colors.textMuted, flex: 1 }]}
                     >
                       {perf.url_perfil}
                     </Text>
-                    <IconoMarea nombre="open-outline" size={14} color={colors.redes} />
+                    <IconoMarea nombre="open-outline" size={14} color={colors.success} />
                   </Pressable>
                 ))}
               </View>

@@ -27,6 +27,7 @@ export default function RedesYPerfilesModule() {
 
   const [redes, setRedes] = useState([]);
   const [busqueda, setBusqueda] = useState('');
+  const [busquedaEnfocada, setBusquedaEnfocada] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [avisoColdStart, setAvisoColdStart] = useState(false);
@@ -252,7 +253,7 @@ export default function RedesYPerfilesModule() {
           titulo="Catálogo de Redes"
           subtitulo={`${redes.length} redes disponibles para asignar a personas`}
           colorAcento={colors.redes}
-          accionDerecha={<Boton titulo="+ Red" onPress={abrirCrearRed} />}
+          accionDerecha={<Boton titulo="+ Red" variante="acento" onPress={abrirCrearRed} />}
         />
 
         <BannerEstado
@@ -264,23 +265,26 @@ export default function RedesYPerfilesModule() {
           style={[
             styles.buscador,
             {
-              backgroundColor: colors.superficie,
-              borderColor: colors.borde,
+              backgroundColor: colors.surfaceAlt,
+              borderColor: busquedaEnfocada ? colors.dark : colors.border,
+              borderWidth: busquedaEnfocada ? 1.5 : 1,
               borderRadius: radii.md,
               paddingHorizontal: spacing.md,
               marginBottom: spacing.md
             }
           ]}
         >
-          <IconoMarea nombre="search-outline" size={20} color={colors.textoSuave} />
+          <IconoMarea nombre="search-outline" size={20} color={colors.textMuted} />
           <TextInput
             value={busqueda}
             onChangeText={setBusqueda}
+            onFocus={() => setBusquedaEnfocada(true)}
+            onBlur={() => setBusquedaEnfocada(false)}
             placeholder="Buscar red social..."
-            placeholderTextColor={colors.textoSuave}
+            placeholderTextColor={colors.textMuted}
             maxFontSizeMultiplier={1.5}
             accessibilityLabel="Buscar red social"
-            style={[typography.cuerpo, styles.buscadorInput, { color: colors.texto }]}
+            style={[typography.cuerpo, styles.buscadorInput, { color: colors.text }]}
           />
           {busqueda ? (
             <Pressable

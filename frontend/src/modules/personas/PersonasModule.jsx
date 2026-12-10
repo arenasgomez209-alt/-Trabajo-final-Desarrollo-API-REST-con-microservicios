@@ -29,6 +29,7 @@ export default function PersonasModule() {
 
   const [personas, setPersonas] = useState([]);
   const [busqueda, setBusqueda] = useState('');
+  const [busquedaEnfocada, setBusquedaEnfocada] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [avisoColdStart, setAvisoColdStart] = useState(false);
@@ -279,6 +280,7 @@ export default function PersonasModule() {
           accionDerecha={
             <Boton
               titulo="+ Nueva"
+              variante="acento"
               onPress={abrirCrear}
               accessibilityHint="Abre el formulario para registrar una nueva persona"
             />
@@ -289,23 +291,26 @@ export default function PersonasModule() {
           style={[
             styles.buscador,
             {
-              backgroundColor: colors.superficie,
-              borderColor: colors.borde,
+              backgroundColor: colors.surfaceAlt,
+              borderColor: busquedaEnfocada ? colors.dark : colors.border,
+              borderWidth: busquedaEnfocada ? 1.5 : 1,
               borderRadius: radii.md,
               paddingHorizontal: spacing.md,
               marginBottom: spacing.md
             }
           ]}
         >
-          <IconoMarea nombre="search-outline" size={20} color={colors.textoSuave} />
+          <IconoMarea nombre="search-outline" size={20} color={colors.textMuted} />
           <TextInput
             value={busqueda}
             onChangeText={setBusqueda}
+            onFocus={() => setBusquedaEnfocada(true)}
+            onBlur={() => setBusquedaEnfocada(false)}
             placeholder="Buscar por nombre, ciudad, teléfono o red..."
-            placeholderTextColor={colors.textoSuave}
+            placeholderTextColor={colors.textMuted}
             maxFontSizeMultiplier={1.5}
             accessibilityLabel="Buscar personas"
-            style={[typography.cuerpo, styles.buscadorInput, { color: colors.texto }]}
+            style={[typography.cuerpo, styles.buscadorInput, { color: colors.text }]}
           />
           {busqueda ? (
             <Pressable

@@ -325,7 +325,7 @@ export default function PersonaDetalleModal({
               </View>
               <Boton
                 titulo="+ Agregar"
-                variante="suave"
+                variante="acento"
                 onPress={abrirCrearTelefono}
                 style={{ minHeight: 44 }}
               />
@@ -404,7 +404,7 @@ export default function PersonaDetalleModal({
               </View>
               <Boton
                 titulo="+ Agregar"
-                variante="suave"
+                variante="acento"
                 onPress={abrirCrearPerfil}
                 deshabilitado={redesCatalogo.length === 0}
                 style={{ minHeight: 44 }}
@@ -448,7 +448,7 @@ export default function PersonaDetalleModal({
                       <Text
                         numberOfLines={1}
                         maxFontSizeMultiplier={1.5}
-                        style={[typography.subtitulo, { color: colors.redes }]}
+                        style={[typography.subtitulo, { color: colors.success }]}
                       >
                         {perf.url_perfil}
                       </Text>
@@ -534,8 +534,8 @@ export default function PersonaDetalleModal({
           <Switch
             value={activoTel}
             onValueChange={setActivoTel}
-            trackColor={{ false: colors.borde, true: colors.telefonos }}
-            thumbColor={colors.superficie}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor={colors.surface}
           />
         </View>
       </ModalFormulario>

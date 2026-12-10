@@ -230,7 +230,7 @@ export default function PerfilModule() {
                           maxFontSizeMultiplier={1.45}
                           style={[
                             typography.detalle,
-                            { color: srv.ok ? colors.exito : colors.acento }
+                            { color: srv.ok ? colors.success : colors.error }
                           ]}
                         >
                           {srv.ok ? 'En línea' : 'Despertando / Sin respuesta'}

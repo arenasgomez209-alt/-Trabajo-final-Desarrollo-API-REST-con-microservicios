@@ -4,7 +4,7 @@ import { useTemaMarea } from '../theme';
 import { IconoMarea } from './icons';
 
 /**
- * Botón accesible (>= 48 px) con soporte para letra grande y variantes Marea.
+ * Botón accesible (>= 48 px) siguiendo las reglas de la paleta clara suave.
  */
 export default function Boton({
   titulo,
@@ -23,64 +23,49 @@ export default function Boton({
   const configuracion = useMemo(() => {
     switch (variante) {
       case 'suave':
+      case 'reportes':
+      case 'facebook':
+        // Botones secundarios: fondo primary (#A9C7EA) con texto dark (#1E2A3B)
         return {
-          fondo: colors.primarioSuave,
-          fondoPresionado: colors.superficieAlta,
-          borde: colors.borde,
-          texto: colors.primario
+          fondo: colors.primary,
+          fondoPresionado: colors.surfaceAlt,
+          borde: colors.border,
+          texto: colors.dark
         };
       case 'acento':
+        // Accent (#C7C3EE) para botones "+" y destacados con icono/texto dark
         return {
-          fondo: colors.acento,
-          fondoPresionado: colors.primarioPresionado,
-          borde: colors.acento,
-          texto: colors.textoSobreAcento
-        };
-      case 'reportes':
-        return {
-          fondo: colors.reportes,
-          fondoPresionado: colors.aviso,
-          borde: colors.reportes,
-          texto: colors.textoSobreReportes
+          fondo: colors.accent,
+          fondoPresionado: colors.primary,
+          borde: colors.border,
+          texto: colors.dark
         };
       case 'peligro':
         return {
           fondo: colors.error,
-          fondoPresionado: colors.error,
+          fondoPresionado: colors.dark,
           borde: colors.error,
-          texto: tema.esOscuro ? colors.fondo : colors.superficie
+          texto: colors.surface
         };
       case 'contorno':
-        return {
-          fondo: colors.superficie,
-          fondoPresionado: colors.superficieAlta,
-          borde: colors.borde,
-          texto: colors.texto
-        };
       case 'google':
         return {
-          fondo: colors.googleFondo,
-          fondoPresionado: colors.superficieAlta,
-          borde: colors.googleBorde,
-          texto: colors.texto
-        };
-      case 'facebook':
-        return {
-          fondo: colors.facebook,
-          fondoPresionado: colors.primarioPresionado,
-          borde: colors.facebook,
-          texto: colors.textoSobreFacebook
+          fondo: colors.surface,
+          fondoPresionado: colors.surfaceAlt,
+          borde: colors.border,
+          texto: colors.dark
         };
       case 'primario':
       default:
+        // Botones principales: fondo dark (#1E2A3B) con texto blanco (#FFFFFF)
         return {
-          fondo: colors.primario,
-          fondoPresionado: colors.primarioPresionado,
-          borde: colors.primario,
-          texto: colors.textoSobrePrimario
+          fondo: colors.dark,
+          fondoPresionado: colors.success,
+          borde: colors.dark,
+          texto: colors.surface
         };
     }
-  }, [variante, colors, tema.esOscuro]);
+  }, [variante, colors]);
 
   const inactivo = deshabilitado || cargando;
 

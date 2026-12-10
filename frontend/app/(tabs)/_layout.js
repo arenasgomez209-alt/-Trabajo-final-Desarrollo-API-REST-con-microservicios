@@ -63,12 +63,12 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Personas',
-          tabBarLabel: renderLabel('Personas', colors.personas),
+          tabBarLabel: renderLabel('Personas', colors.dark),
           tabBarIcon: ({ focused }) => (
             <IconPersonas
               size={24}
               activo={focused}
-              color={focused ? colors.personas : colors.textoSuave}
+              color={focused ? colors.dark : colors.textMuted}
             />
           )
         }}
@@ -78,12 +78,12 @@ export default function TabsLayout() {
         name="redes"
         options={{
           title: 'Redes',
-          tabBarLabel: renderLabel('Redes', colors.redes),
+          tabBarLabel: renderLabel('Redes', colors.dark),
           tabBarIcon: ({ focused }) => (
             <IconRedes
               size={24}
               activo={focused}
-              color={focused ? colors.redes : colors.textoSuave}
+              color={focused ? colors.dark : colors.textMuted}
             />
           )
         }}
@@ -93,12 +93,12 @@ export default function TabsLayout() {
         name="reportes"
         options={{
           title: 'Reportes',
-          tabBarLabel: renderLabel('Reportes', colors.reportes),
+          tabBarLabel: renderLabel('Reportes', colors.dark),
           tabBarIcon: ({ focused }) => (
             <IconReportes
               size={24}
               activo={focused}
-              color={focused ? colors.reportes : colors.textoSuave}
+              color={focused ? colors.dark : colors.textMuted}
             />
           )
         }}
@@ -108,12 +108,12 @@ export default function TabsLayout() {
         name="perfil"
         options={{
           title: 'Perfil',
-          tabBarLabel: renderLabel('Perfil', colors.primario),
+          tabBarLabel: renderLabel('Perfil', colors.dark),
           tabBarIcon: ({ focused }) => (
             <IconPerfil
               size={24}
               activo={focused}
-              color={focused ? colors.primario : colors.textoSuave}
+              color={focused ? colors.dark : colors.textMuted}
             />
           )
         }}

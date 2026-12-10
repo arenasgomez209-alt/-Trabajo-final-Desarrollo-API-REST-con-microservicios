@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useTemaMarea } from '../theme';
 
 /**
- * Tarjeta base con franja lateral de 4 px del color del módulo correspondiente.
+ * Tarjeta blanca con borde suave y casi sin sombra.
  */
 export default function TarjetaMarea({
   modulo = 'personas', // 'personas' | 'telefonos' | 'redes' | 'reportes' | 'primario'
@@ -12,27 +12,27 @@ export default function TarjetaMarea({
   children,
   style
 }) {
-  const { colors, radii, spacing, franjaModuloAncho, sombraTarjeta } = useTemaMarea();
+  const { colors, radii, spacing, sombraTarjeta } = useTemaMarea();
 
   const colorFranja =
     modulo === 'telefonos'
-      ? colors.telefonos
+      ? colors.primary
       : modulo === 'redes'
-        ? colors.redes
+        ? colors.accent
         : modulo === 'reportes'
-          ? colors.reportes
+          ? colors.accent
           : modulo === 'personas'
-            ? colors.personas
-            : colors.primario;
+            ? colors.success
+            : colors.border;
 
   const estiloTarjeta = [
     styles.tarjeta,
     sombraTarjeta,
     {
-      backgroundColor: colors.superficie,
+      backgroundColor: colors.surface,
       borderRadius: radii.md,
-      borderColor: colors.borde,
-      borderLeftWidth: franjaModuloAncho,
+      borderColor: colors.border,
+      borderLeftWidth: 3,
       borderLeftColor: colorFranja,
       padding: spacing.md,
       marginBottom: spacing.md
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     borderWidth: 1
   },
   presionada: {
-    opacity: 0.92,
-    transform: [{ scale: 0.99 }]
+    opacity: 0.94,
+    transform: [{ scale: 0.995 }]
   }
 });

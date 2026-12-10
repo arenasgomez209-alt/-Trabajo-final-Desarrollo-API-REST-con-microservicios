@@ -1,0 +1,31 @@
+{
+  "cli": {
+    "version": ">= 14.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_AUTH_URL": "https://srv-autenticacion-f5zz.onrender.com",
+        "EXPO_PUBLIC_GESTION_URL": "https://srv-gestion-ckkr.onrender.com",
+        "EXPO_PUBLIC_REPORTES_URL": "https://srv-reportes-lxci.onrender.com",
+        "EXPO_PUBLIC_APP_SCHEME": "mareaapp"
+      }
+    },
+    "production": {
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_AUTH_URL": "https://srv-autenticacion-f5zz.onrender.com",
+        "EXPO_PUBLIC_GESTION_URL": "https://srv-gestion-ckkr.onrender.com",
+        "EXPO_PUBLIC_REPORTES_URL": "https://srv-reportes-lxci.onrender.com",
+        "EXPO_PUBLIC_APP_SCHEME": "mareaapp"
+      }
+    }
+  }
+}

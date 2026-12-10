@@ -4,7 +4,7 @@ import { useTemaMarea } from '../theme';
 import { IconoMarea } from './icons';
 
 /**
- * Campo de texto reutilizable con soporte de teclado fluido, letra grande y accesibilidad.
+ * Campo de texto con fondo surfaceAlt, borde border (y borde dark al enfocarse) y error con icono.
  */
 export default function CampoTexto({
   etiqueta,
@@ -17,11 +17,16 @@ export default function CampoTexto({
   multiline = false,
   inputRef,
   accessibilityHint,
+  onFocus,
+  onBlur,
   style,
   ...inputProps
 }) {
   const { colors, radii, spacing, typography, objetivoTactil } = useTemaMarea();
   const [mostrarClave, setMostrarClave] = useState(false);
+  const [enfocado, setEnfocado] = useState(false);
+
+  const colorBorde = error ? colors.error : enfocado ? colors.dark : colors.border;
 
   return (
     <View style={[styles.grupo, { marginTop: spacing.md }]}>
@@ -30,7 +35,7 @@ export default function CampoTexto({
           maxFontSizeMultiplier={1.5}
           style={[
             typography.etiqueta,
-            { color: colors.texto, marginBottom: spacing.xs }
+            { color: colors.text, marginBottom: spacing.xs }
           ]}
         >
           {etiqueta}
@@ -43,8 +48,9 @@ export default function CampoTexto({
           {
             minHeight: objetivoTactil.minHeight,
             borderRadius: radii.md,
-            borderColor: error ? colors.error : colors.borde,
-            backgroundColor: error ? colors.errorSuave : colors.superficieAlta,
+            borderColor: colorBorde,
+            borderWidth: enfocado ? 1.5 : 1,
+            backgroundColor: colors.surfaceAlt,
             paddingHorizontal: spacing.md
           },
           multiline && styles.contenedorMultilinea
@@ -55,16 +61,24 @@ export default function CampoTexto({
           value={valor}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={colors.textoSuave}
+          placeholderTextColor={colors.textMuted}
           secureTextEntry={esPassword && !mostrarClave}
           multiline={multiline}
           maxFontSizeMultiplier={1.5}
           accessibilityLabel={etiqueta || placeholder}
           accessibilityHint={accessibilityHint}
+          onFocus={(e) => {
+            setEnfocado(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setEnfocado(false);
+            onBlur?.(e);
+          }}
           style={[
             typography.cuerpo,
             styles.input,
-            { color: colors.texto },
+            { color: colors.text },
             multiline && styles.inputMultilinea,
             style
           ]}
@@ -83,25 +97,28 @@ export default function CampoTexto({
             <IconoMarea
               nombre={mostrarClave ? 'eye-off-outline' : 'eye-outline'}
               size={22}
-              color={colors.textoSuave}
+              color={colors.textMuted}
             />
           </Pressable>
         ) : null}
       </View>
 
       {error ? (
-        <Text
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          maxFontSizeMultiplier={1.5}
-          style={[typography.detalle, { color: colors.error, marginTop: spacing.xs }]}
-        >
-          {error}
-        </Text>
+        <View style={[styles.filaError, { marginTop: spacing.xs, gap: spacing.xs }]}>
+          <IconoMarea nombre="alert-circle-outline" size={16} color={colors.error} />
+          <Text
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            maxFontSizeMultiplier={1.5}
+            style={[typography.detalle, { color: colors.error, flex: 1 }]}
+          >
+            {error}
+          </Text>
+        </View>
       ) : ayuda ? (
         <Text
           maxFontSizeMultiplier={1.5}
-          style={[typography.detalle, { color: colors.textoSuave, marginTop: spacing.xs }]}
+          style={[typography.detalle, { color: colors.textMuted, marginTop: spacing.xs }]}
         >
           {ayuda}
         </Text>
@@ -116,8 +133,7 @@ const styles = StyleSheet.create({
   },
   contenedorInput: {
     flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1
+    alignItems: 'center'
   },
   contenedorMultilinea: {
     alignItems: 'flex-start',
@@ -136,5 +152,9 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center'
+  },
+  filaError: {
+    flexDirection: 'row',
+    alignItems: 'center'
   }
 });

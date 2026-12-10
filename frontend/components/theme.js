@@ -1,66 +1,50 @@
-import { useColorScheme } from 'react-native';
+export const PALETA_CLARA = {
+  // Tokens exactos de la nueva paleta clara y suave
+  background: '#F7FAFD',
+  surface: '#FFFFFF',
+  surfaceAlt: '#EAF1F9',
+  border: '#DCE6F1',
+  primary: '#A9C7EA',
+  dark: '#1E2A3B',
+  text: '#1E2A3B',
+  textMuted: '#5F6E82',
+  accent: '#C7C3EE',
+  success: '#4A86A8',
+  error: '#6B4E9B',
+
+  // Aliases compatibles con los componentes existentes (todos dentro de la paleta suave)
+  primario: '#1E2A3B',
+  primarioPresionado: '#4A86A8',
+  primarioSuave: '#EAF1F9',
+  acento: '#C7C3EE',
+  personas: '#4A86A8',
+  telefonos: '#A9C7EA',
+  redes: '#C7C3EE',
+  reportes: '#A9C7EA',
+  fondo: '#F7FAFD',
+  superficie: '#FFFFFF',
+  superficieAlta: '#EAF1F9',
+  borde: '#DCE6F1',
+  texto: '#1E2A3B',
+  textoSuave: '#5F6E82',
+  exito: '#4A86A8',
+  aviso: '#4A86A8',
+  errorSuave: '#EAF1F9',
+  info: '#4A86A8',
+  googleFondo: '#FFFFFF',
+  googleBorde: '#DCE6F1',
+  facebook: '#A9C7EA',
+  textoSobrePrimario: '#FFFFFF',
+  textoSobreAcento: '#1E2A3B',
+  textoSobreReportes: '#1E2A3B',
+  textoSobreFacebook: '#1E2A3B',
+  veloModal: 'rgba(30, 42, 59, 0.35)',
+  sombraColor: '#1E2A3B'
+};
 
 export const PALETA_MAREA = {
-  claro: {
-    primario: '#0E7C9B',
-    primarioPresionado: '#0A5F78',
-    primarioSuave: '#E1F3F8',
-    acento: '#F2674A',
-    personas: '#0E7C9B',
-    telefonos: '#12A683',
-    redes: '#7C5CE0',
-    reportes: '#F0A021',
-    fondo: '#F5F8FB',
-    superficie: '#FFFFFF',
-    superficieAlta: '#EAF0F6',
-    borde: '#DCE5EE',
-    texto: '#14212E',
-    textoSuave: '#5E7083',
-    exito: '#1E9E63',
-    aviso: '#F0A021',
-    error: '#D64545',
-    errorSuave: '#FDECEC',
-    info: '#3B82C4',
-    googleFondo: '#FFFFFF',
-    googleBorde: '#DADCE0',
-    facebook: '#1877F2',
-    textoSobrePrimario: '#FFFFFF',
-    textoSobreAcento: '#FFFFFF',
-    textoSobreReportes: '#14212E',
-    textoSobreFacebook: '#FFFFFF',
-    veloModal: 'rgba(12, 22, 36, 0.55)',
-    sombraColor: '#14212E'
-  },
-  oscuro: {
-    primario: '#4FC3E0',
-    primarioPresionado: '#38A9C6',
-    primarioSuave: '#17344A',
-    acento: '#FF8A70',
-    personas: '#4FC3E0',
-    telefonos: '#3DD6AE',
-    redes: '#A58BFF',
-    reportes: '#FFC24D',
-    fondo: '#0C1624',
-    superficie: '#142235',
-    superficieAlta: '#1C2F46',
-    borde: '#27405C',
-    texto: '#EAF1F8',
-    textoSuave: '#9DB0C4',
-    exito: '#4ADE9A',
-    aviso: '#F0A021',
-    error: '#FF8A8A',
-    errorSuave: '#3A1E24',
-    info: '#3B82C4',
-    googleFondo: '#142235',
-    googleBorde: '#27405C',
-    facebook: '#1877F2',
-    textoSobrePrimario: '#0C1624',
-    textoSobreAcento: '#0C1624',
-    textoSobreReportes: '#0C1624',
-    textoSobreFacebook: '#FFFFFF',
-    veloModal: 'rgba(12, 22, 36, 0.78)',
-    sombraColor: '#0C1624'
-  }
+  claro: PALETA_CLARA,
+  oscuro: PALETA_CLARA
 };
 
 export const spacing = {
@@ -82,7 +66,7 @@ export const objetivoTactil = {
   minWidth: 48
 };
 
-export const franjaModuloAncho = 4;
+export const franjaModuloAncho = 3;
 
 export const typography = {
   tituloPantalla: {
@@ -117,12 +101,11 @@ export const typography = {
   }
 };
 
-export function obtenerTema(esquema) {
-  const esOscuro = esquema === 'dark';
-  const colors = esOscuro ? PALETA_MAREA.oscuro : PALETA_MAREA.claro;
+export function obtenerTema() {
+  const colors = PALETA_CLARA;
 
   return {
-    esOscuro,
+    esOscuro: false,
     colors,
     spacing,
     radii,
@@ -131,23 +114,23 @@ export function obtenerTema(esquema) {
     franjaModuloAncho,
     sombraTarjeta: {
       shadowColor: colors.sombraColor,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: esOscuro ? 0.3 : 0.08,
-      shadowRadius: 10,
-      elevation: 3
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.03,
+      shadowRadius: 4,
+      elevation: 1
     }
   };
 }
 
 /**
- * Hook reactivo que entrega la paleta Marea adaptada al modo claro u oscuro del sistema.
+ * Entrega el tema claro suave unificado.
  */
 export function useTemaMarea() {
-  const esquema = useColorScheme();
-  return obtenerTema(esquema);
+  return obtenerTema();
 }
 
 export default {
+  PALETA_CLARA,
   PALETA_MAREA,
   spacing,
   radii,
